@@ -8,6 +8,7 @@ const icon = {
   next: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 L13.5 10 L7.5 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   link: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5 a3.2 3.2 0 0 0 4.6 0 l2.6-2.6 a3.2 3.2 0 0 0-4.6-4.6 l-1 1 M11.5 8.5 a3.2 3.2 0 0 0-4.6 0 l-2.6 2.6 a3.2 3.2 0 0 0 4.6 4.6 l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   close: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  home: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5 L3.5 9.5 L8 14 M4 9.5 H12 a4.5 4.5 0 0 1 0 9 H10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   toc: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
 };
 ---
@@ -26,8 +27,10 @@ const icon = {
           <button type="button" class="rbtn" aria-expanded="false" aria-controls="toc-list" data-toc-btn><Fragment set:html={icon.toc} /><span class="rbtn__label">Contents</span></button>
           <ol class="toc__list" id="toc-list" hidden data-toc-list></ol>
         </div>
+        <button type="button" class="rbtn rbtn--home" data-home data-home-at="first" hidden><Fragment set:html={icon.home} /><span class="rbtn__label">Main page</span></button>
         <button type="button" class="rbtn" data-prev aria-label="Previous opinion"><Fragment set:html={icon.prev} /></button>
         <button type="button" class="rbtn" data-next aria-label="Next opinion"><Fragment set:html={icon.next} /></button>
+        <button type="button" class="rbtn rbtn--home" data-home data-home-at="last" hidden><Fragment set:html={icon.home} /><span class="rbtn__label">Main page</span></button>
         <div style="position:relative">
           <button type="button" class="rbtn" data-copy><Fragment set:html={icon.link} /><span class="rbtn__label">Copy link</span></button>
           <span class="copied" role="status" data-copied></span>
@@ -63,8 +66,10 @@ const icon = {
       ))}
       <p class="slip__fleuron" aria-hidden="true">✦ ✦ ✦</p>
       <nav class="slip__end" aria-label="More opinions">
+        <button type="button" class="bubble bubble--home" data-home data-home-at="first" hidden>↩ Back to the main page</button>
         <button type="button" class="bubble" data-prev>← Previous opinion</button>
         <button type="button" class="bubble bubble--right" data-next>Next opinion →</button>
+        <button type="button" class="bubble bubble--home" data-home data-home-at="last" hidden>Back to the main page ↩</button>
       </nav>
     </article>
   </template>

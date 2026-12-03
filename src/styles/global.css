@@ -742,6 +742,9 @@ html.reader-open body { overflow: hidden; }
 .rbtn[disabled] { opacity: 0.4; cursor: default; }
 .rbtn svg { width: 18px; height: 18px; }
 .rbtn--close { background: var(--ink); color: var(--paper); }
+.rbtn--home { height: 36px; min-width: 36px; padding: 0 10px; font-size: 0.95rem; border-radius: 999px; background: var(--band); }
+.rbtn--home:hover { background: var(--band-deep); }
+.rbtn[hidden], .bubble[hidden] { display: none; }
 .rbtn--close:hover { background: #3a3436; }
 .reader__progress { position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; background: var(--flores); transform-origin: 0 50%; transform: scaleX(0); }
 .toc { position: relative; }
@@ -788,7 +791,9 @@ html.reader-open body { overflow: hidden; }
 }
 .slip h2 .roman { display: block; font-size: 1.25em; letter-spacing: 0.04em; margin-bottom: 0.25em; }
 .slip h2 .t { font-variant: small-caps; letter-spacing: 0.05em; }
-.slip__end { text-align: center; margin-top: 3em; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-family: var(--f-body); }
+.slip__end { text-align: center; margin-top: 3em; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; font-family: var(--f-body); }
+.bubble--home { --bubble-bg: var(--band); min-height: 38px; padding: 0.35em 0.95em 0.3em; font-size: 1rem; }
+.bubble--home:hover { --bubble-bg: var(--band-deep); }
 .slip__fleuron { text-align: center; letter-spacing: 1em; margin-top: 2.5em; color: var(--ink-soft); }
 .reader__flip { position: fixed; z-index: 1000; background: var(--paper); border-radius: var(--r-panel); pointer-events: none; transform-origin: 0 0; }
 
@@ -900,3 +905,4 @@ html.reader-open body { overflow: hidden; }
 .slip .slip__byline { text-align: left; }
 /* Headings focused programmatically (skip targets, reader landing) don't need a ring */
 [tabindex='-1']:focus-visible { outline: none; box-shadow: none; }
+.slip .slip__fleuron { text-indent: 0; text-align: center; }

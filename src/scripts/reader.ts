@@ -47,8 +47,11 @@ export function initReader() {
     thumbImg.setAttribute('style', t.dataset.head ?? '');
     dialog.setAttribute('aria-label', `${t.dataset.justice} — opinion`);
     const i = ORDER.indexOf(slug);
-    $$<HTMLButtonElement>('[data-prev]', dialog).forEach((b) => { b.disabled = i === 0; b.hidden = b.classList.contains('bubble') && i === 0; });
-    $$<HTMLButtonElement>('[data-next]', dialog).forEach((b) => { b.disabled = i === ORDER.length - 1; b.hidden = b.classList.contains('bubble') && i === ORDER.length - 1; });
+    // At either end, the missing direction becomes a smaller "back to the main page" button.
+    const first = i === 0, last = i === ORDER.length - 1;
+    $$<HTMLButtonElement>('[data-prev]', dialog).forEach((b) => { b.hidden = first; b.disabled = first; });
+    $$<HTMLButtonElement>('[data-next]', dialog).forEach((b) => { b.hidden = last; b.disabled = last; });
+    $$<HTMLButtonElement>('[data-home]', dialog).forEach((b) => { b.hidden = b.dataset.homeAt === 'first' ? !first : !last; });
     const sections = JSON.parse(t.dataset.sections ?? '[]') as { key: string; roman: string; title: string }[];
     tocWrap.hidden = sections.length === 0;
     tocList.innerHTML = sections
@@ -209,7 +212,8 @@ export function initReader() {
   // ---------- wiring ----------
   dialog.addEventListener('click', (e) => {
     const t = e.target as Element;
-    if (t.closest('[data-prev]')) step(-1);
+    if (t.closest('[data-home]')) requestClose();
+    else if (t.closest('[data-prev]')) step(-1);
     else if (t.closest('[data-next]')) step(1);
     else if (t.closest('[data-close]')) requestClose();
   });
