@@ -704,7 +704,6 @@ html.play-intro .intro__word span { opacity: 0; }
 /* ==========================================================================
    Reader overlay (Supreme Court slip opinion)
    ========================================================================== */
-.page { transform-origin: 50% 0; }
 html.reader-open { overflow: hidden; }
 html.reader-open body { overflow: hidden; }
 .reader {
@@ -712,10 +711,16 @@ html.reader-open body { overflow: hidden; }
   margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink);
   overflow: hidden;
 }
-.reader::backdrop { background: rgba(35, 31, 32, 0.38); }
+.reader::backdrop { background: transparent; }
+.reader__scrim { position: absolute; inset: 0; background: rgba(35, 31, 32, 0.4); }
+.reader__ghost {
+  position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; display: none;
+  background: var(--paper); border-radius: 14px; box-shadow: 0 0 0 2px var(--ink);
+  transform-origin: 0 0; will-change: transform;
+}
 .reader__sheet {
   position: absolute; inset: 0; display: flex; flex-direction: column;
-  background: var(--paper); transform-origin: 0 0;
+  background: var(--paper);
 }
 .reader__bar {
   position: relative; z-index: 2; flex: none;
@@ -795,7 +800,6 @@ html.reader-open body { overflow: hidden; }
 .bubble--home { --bubble-bg: var(--band); min-height: 38px; padding: 0.35em 0.95em 0.3em; font-size: 1rem; }
 .bubble--home:hover { --bubble-bg: var(--band-deep); }
 .slip__fleuron { text-align: center; letter-spacing: 1em; margin-top: 2.5em; color: var(--ink-soft); }
-.reader__flip { position: fixed; z-index: 1000; background: var(--paper); border-radius: var(--r-panel); pointer-events: none; transform-origin: 0 0; }
 
 /* ==========================================================================
    Responsive

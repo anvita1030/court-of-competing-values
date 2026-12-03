@@ -1,4 +1,4 @@
-import { app, gsap, ScrollTrigger, $, $$, EASE, scrollToEl } from './app';
+import { app, gsap, $, $$, EASE, scrollToEl } from './app';
 
 const ORDER = ['anaja', 'kodakandla', 'sudarsanam', 'bentham-mill', 'macintyre-hobbes'];
 const HASH = /^#opinion\/([a-z-]+)(?:\/([a-z0-9-]+))?$/;
@@ -22,7 +22,8 @@ export function initReader() {
   const tocList = $('[data-toc-list]', dialog)!;
   const tocWrap = $('[data-toc]', dialog)!;
   const copied = $('[data-copied]', dialog)!;
-  const page = $('#page')!;
+  const ghost = $('[data-ghost]', dialog)!;
+  const scrim = $('[data-scrim]', dialog)!;
   const html = document.documentElement;
 
   let current: string | null = null;
@@ -76,8 +77,33 @@ export function initReader() {
   };
   scroller.addEventListener('scroll', updateProgress, { passive: true });
 
+  // ---------- warm-up ----------
+  // Load the slip serif and lay one opinion out off-screen while idle, so the first open doesn't
+  // pay for font download, shaping and hyphenation in the middle of the animation.
+  let warmed = false;
+  const warm = () => {
+    if (warmed) return;
+    warmed = true;
+    document.fonts?.load('400 1em "Slip Serif"');
+    document.fonts?.load('700 1em "Slip Serif"');
+    document.fonts?.load('italic 400 1em "Slip Serif"');
+    const t = tpl(ORDER[0]);
+    if (!t) return;
+    const probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;left:-10000px;top:0;width:min(100vw,760px);visibility:hidden;pointer-events:none;contain:layout paint';
+    probe.appendChild(t.content.cloneNode(true));
+    document.body.appendChild(probe);
+    void probe.offsetHeight; // force layout once
+    document.fonts?.ready.then(() => { void probe.offsetHeight; setTimeout(() => probe.remove(), 50); });
+  };
+  const idle = (cb: () => void) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 2500));
+  window.addEventListener('load', () => setTimeout(() => idle(warm), 1500), { once: true });
+  ['pointerover', 'focusin'].forEach((ev) => document.addEventListener(ev, (e) => {
+    if ((e.target as Element).closest?.('[data-open]')) warm();
+  }, { passive: true }));
+
   // ---------- open / close ----------
-  const pinActive = () => ScrollTrigger.getAll().some((s) => s.pin && s.isActive);
 
   function open(slug: string, opts: { sec?: string | null; from?: HTMLElement | null; push?: boolean } = {}) {
     if (!tpl(slug)) return;
@@ -104,22 +130,35 @@ export function initReader() {
       gsap.fromTo(sheet, { opacity: 0 }, { opacity: 1, duration: 0.25 });
       return;
     }
-    // FLIP: the clicked card expands into the paper sheet.
+    // FLIP with transforms only: a blank paper "ghost" grows from the card to full screen (cheap,
+    // composited), then the real sheet fades in over it. The sheet's text layout happens while it is
+    // invisible, before any motion starts, so the expansion itself never stalls.
+    const from = cardRect();
+    // opacity (not visibility) so the title can take focus while the sheet is still transparent
+    gsap.set(sheet, { opacity: 0 });
+    gsap.set(scrim, { opacity: 0 });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!dialog!.open) return;
+      const tl = gsap.timeline({ defaults: { ease: EASE.big } });
+      tl.to(scrim, { opacity: 1, duration: 0.45, ease: 'power1.out' }, 0);
+      if (from) {
+        gsap.set(ghost, { display: 'block', ...from });
+        tl.to(ghost, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.6 }, 0)
+          .to(sheet, { opacity: 1, duration: 0.22, ease: 'power1.out' }, 0.5)
+          .set(ghost, { display: 'none' });
+      } else {
+        tl.fromTo(sheet, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: EASE.out, clearProps: 'transform' }, 0);
+      }
+    }));
+  }
+
+  /** The clicked card's rect expressed as a transform of the full-viewport ghost. */
+  function cardRect() {
     const card = opener?.closest('.jcard') as HTMLElement | null;
     const r = card?.getBoundingClientRect();
     const vw = window.innerWidth, vh = window.innerHeight;
-    if (r && r.bottom > 0 && r.top < vh) {
-      gsap.fromTo(sheet,
-        { clipPath: `inset(${r.top}px ${vw - r.right}px ${vh - r.bottom}px ${r.left}px round 14px)` },
-        { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: 0.7, ease: EASE.big, clearProps: 'clipPath' });
-    } else {
-      gsap.fromTo(sheet, { yPercent: 4, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: EASE.out, clearProps: 'transform,opacity' });
-    }
-    gsap.fromTo(scroller.firstElementChild, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, delay: 0.3, ease: EASE.out, clearProps: 'all' });
-    if (!pinActive()) {
-      gsap.set(page, { transformOrigin: `50% ${window.scrollY + vh / 2}px` });
-      gsap.to(page, { scale: 0.965, duration: 0.7, ease: EASE.big });
-    }
+    if (!r || r.bottom <= 0 || r.top >= vh) return null;
+    return { x: r.left, y: r.top, scaleX: r.width / vw, scaleY: r.height / vh };
   }
 
   /** User-initiated close: route through history so Back/Forward stay coherent. */
@@ -136,23 +175,24 @@ export function initReader() {
     const done = () => {
       dialog!.close();
       html.classList.remove('reader-open');
-      gsap.set(sheet, { clearProps: 'all' });
+      gsap.set([sheet, ghost, scrim], { clearProps: 'all' });
       app.lenis?.start();
       closing = false;
       current = null;
       const target = opener && document.contains(opener) ? opener : null;
       target?.focus({ preventScroll: true });
     };
-    gsap.to(page, { scale: 1, duration: app.reduce ? 0 : 0.6, ease: EASE.big, clearProps: 'transform,transformOrigin' });
     if (app.reduce) { gsap.to(sheet, { opacity: 0, duration: 0.2, onComplete: done }); return; }
-    const card = opener?.closest('.jcard') as HTMLElement | null;
-    const r = card?.getBoundingClientRect();
-    const vw = window.innerWidth, vh = window.innerHeight;
-    if (r && r.bottom > 0 && r.top < vh) {
-      gsap.to(scroller.firstElementChild, { opacity: 0, duration: 0.2 });
-      gsap.to(sheet, { clipPath: `inset(${r.top}px ${vw - r.right}px ${vh - r.bottom}px ${r.left}px round 14px)`, duration: 0.55, ease: EASE.big, onComplete: done });
+    const to = cardRect();
+    const tl = gsap.timeline({ defaults: { ease: EASE.big }, onComplete: done });
+    if (to) {
+      gsap.set(ghost, { display: 'block', x: 0, y: 0, scaleX: 1, scaleY: 1 });
+      tl.to(sheet, { opacity: 0, duration: 0.16, ease: 'power1.in' }, 0)
+        .to(ghost, { ...to, duration: 0.5 }, 0.1)
+        .to(ghost, { opacity: 0, duration: 0.15, ease: 'power1.in' }, 0.48)
+        .to(scrim, { opacity: 0, duration: 0.4, ease: 'power1.in' }, 0.2);
     } else {
-      gsap.to(sheet, { opacity: 0, yPercent: 3, duration: 0.35, ease: EASE.in, onComplete: done });
+      tl.to(sheet, { opacity: 0, y: 18, duration: 0.3, ease: EASE.in }, 0).to(scrim, { opacity: 0, duration: 0.3 }, 0);
     }
   }
 
