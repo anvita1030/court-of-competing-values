@@ -67,6 +67,15 @@ const groups = ['Panels 1–2', 'Panel 3', 'Panels 4–6', 'Panels 7–8'];
         ))}
       </ol>
     </div>
-    <div class="lift-q wrap" aria-hidden="true" data-lift><p class="vote__q" style="margin:0 auto"><span data-lift-text>{question}</span></p></div>
+    <div class="scroll-hint" aria-hidden="true" data-scroll-hint>
+      <svg viewBox="0 0 26 40" class="scroll-hint__mouse"><rect x="2" y="2" width="22" height="36" rx="11" fill="#fff" stroke="#231f20" stroke-width="2.5" /><rect class="scroll-hint__wheel" x="11" y="8" width="4" height="8" rx="2" fill="#231f20" /></svg>
+      <span>Keep scrolling: the comic turns with the page</span>
+    </div>
+    <div class="lift-q wrap" aria-hidden="true" data-lift>
+      <p class="vote__q" style="margin:0 auto"><span data-lift-text>{question}</span></p>
+      {[['8%', '-46px', '-12deg'], ['90%', '-34px', '10deg'], ['3%', '70px', '8deg'], ['95%', '64px', '-8deg'], ['50%', '-78px', '4deg']].map(([l, t, r]) => (
+        <span class="lift-q__mark" data-mark style={`left:${l};top:${t};--r:${r}`}>?</span>
+      ))}
+    </div>
   </div>
 </section>

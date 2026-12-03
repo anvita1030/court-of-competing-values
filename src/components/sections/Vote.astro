@@ -11,6 +11,29 @@ const dissent = opinions.filter((o) => o.data.side === 'dissent');
   <div class="vote__bg" data-vote-bg></div>
   <div class="wrap">
     <h2 class="vote__q" id="vote-q">{question}</h2>
+    <svg class="vote__scale" viewBox="0 0 320 214" aria-hidden="true" focusable="false" data-scale>
+      <g class="scale__qs">
+        <text x="112" y="30" class="scale__q" data-q>?</text>
+        <text x="206" y="22" class="scale__q" data-q>?</text>
+        <text x="160" y="14" class="scale__q" data-q>?</text>
+      </g>
+      <path d="M128 206 C 136 190, 184 190, 192 206 Z" fill="#674431" stroke="#231f20" stroke-width="2.5" stroke-linejoin="round" />
+      <rect x="155" y="44" width="10" height="152" rx="3" fill="#8a5a3c" stroke="#231f20" stroke-width="2.5" />
+      <g data-beam>
+        <path d="M38 47 C 90 44, 230 49, 282 46" stroke="#231f20" stroke-width="5" fill="none" stroke-linecap="round" />
+        <g class="scale__pan" data-pan style="--ox:44px">
+          <path d="M44 46 L13 112 M44 46 L75 112" stroke="#231f20" stroke-width="2" fill="none" stroke-linecap="round" />
+          <path d="M6 111 Q 8 140 44 141 Q 80 140 82 111 Z" fill="#f4e8c4" stroke="#231f20" stroke-width="2.5" stroke-linejoin="round" />
+          <text x="44" y="166" text-anchor="middle" class="scale__label is-affirm">Affirm</text>
+        </g>
+        <g class="scale__pan" data-pan style="--ox:276px">
+          <path d="M276 46 L245 112 M276 46 L307 112" stroke="#231f20" stroke-width="2" fill="none" stroke-linecap="round" />
+          <path d="M238 111 Q 240 140 276 141 Q 312 140 314 111 Z" fill="#f4e8c4" stroke="#231f20" stroke-width="2.5" stroke-linejoin="round" />
+          <text x="276" y="166" text-anchor="middle" class="scale__label is-reverse">Reverse</text>
+        </g>
+      </g>
+      <circle cx="160" cy="44" r="8" fill="#a8724b" stroke="#231f20" stroke-width="2.5" />
+    </svg>
     <p class="vote__prompt">Cast your vote before the Court rules. It’s saved only in this browser.</p>
     <div class="vote__choices" role="group" aria-label="Your vote">
       <Bubble class="choice" data-vote="affirm" aria-pressed="false">

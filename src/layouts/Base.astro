@@ -68,11 +68,15 @@ const ogImage = new URL(`${base}/og.png`, Astro.site).href;
         try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
         if (!reduce) d.classList.add('motion');
         var deep = /^#opinion\//.test(location.hash);
-        var seen = false;
-        try { seen = sessionStorage.getItem('ccv-intro') === '1'; } catch (e) {}
-        if (!reduce && !deep && !seen && !d.hasAttribute('data-nointro')) d.classList.add('play-intro');
+        // Every visit starts at the top (deep links to an opinion excepted) and, with motion on,
+        // opens with the "All rise" intro.
+        if (!deep && !d.hasAttribute('data-nointro')) {
+          try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+          window.scrollTo(0, 0);
+          if (!reduce) d.classList.add('play-intro');
+        }
         // Safety net: if the motion script never boots, show everything statically.
-        setTimeout(function () { if (!window.__ccvReady) d.classList.remove('motion', 'play-intro'); }, 4000);
+        setTimeout(function () { if (!window.__ccvReady) d.classList.remove('motion', 'play-intro'); }, 6000);
       })();
     </script>
   </head>

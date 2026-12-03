@@ -4,8 +4,11 @@ import bench from '../../assets/justices/anaja-bench.png';
 import Gavel from '../Gavel.astro';
 import Bubble from '../Bubble.astro';
 import { inline } from '../../lib/md';
-interface Props { site: { data: Record<string, any>; paragraphs: string[] } }
-const { site } = Astro.props;
+import type { Opinion } from '../../lib/data';
+interface Props { site: { data: Record<string, any>; paragraphs: string[] }; opinions: Opinion[] }
+const { site, opinions } = Astro.props;
+// Stubby legs under each figure: pairs (MacIntyre-Hobbes) get two sets.
+const legs = (cx: number) => `<g data-leg="l"><path d="M${cx - 4} 0 L${cx - 4} 15" /><path d="M${cx - 4} 15 l-5 0" /></g><g data-leg="r"><path d="M${cx + 4} 0 L${cx + 4} 15" /><path d="M${cx + 4} 15 l5 0" /></g>`;
 ---
 <footer class="section close" id="close" data-chapter="Adjourned" aria-labelledby="close-h">
   <div class="wrap">
@@ -25,5 +28,15 @@ const { site } = Astro.props;
   <div class="close__stage" aria-hidden="true">
     <div class="close__bench" data-close-bench><Picture src={bench} alt="" widths={[400, 772]} sizes="(max-width: 760px) 70vw, 36vw" formats={['avif']} fallbackFormat="webp" loading="lazy" /></div>
     <div class="close__floor"></div>
+    <div class="parade" data-parade>
+      {opinions.map((o, i) => (
+        <div class:list={['walker', o.pill && 'walker--pair']} data-walker style={`--x:${8 + i * 19}%`}>
+          <div class="walker__bob" data-bob>
+            <img src={o.figureWebp} alt="" width={o.figure.width} height={o.figure.height} loading="lazy" decoding="async" draggable="false" />
+          </div>
+          <svg class="walker__legs" viewBox={o.pill ? '0 0 140 18' : '0 0 60 18'} preserveAspectRatio="none" set:html={o.pill ? legs(31) + legs(103) : legs(30)} />
+        </div>
+      ))}
+    </div>
   </div>
 </footer>

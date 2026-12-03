@@ -279,6 +279,7 @@ html.play-intro .intro { display: grid; }
   display: flex;
 }
 .intro__word span { display: inline-block; }
+html.play-intro .intro__word span { opacity: 0; }
 .intro__skip { font-family: var(--f-hand); font-size: 1rem; color: var(--ink-soft); }
 
 /* ==========================================================================
@@ -317,6 +318,7 @@ html.play-intro .intro { display: grid; }
 }
 .hero__title .line { display: block; }
 .hero__authors { font-family: var(--f-hand); font-size: clamp(1.2rem, 1rem + 0.7vw, 1.6rem); margin: 0; }
+.hero__authors { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0; }
 .hero__authors span { white-space: nowrap; }
 .hero__authors span + span::before { content: '·'; margin: 0 0.5em; color: var(--ink-soft); }
 .hero__q {
@@ -475,6 +477,10 @@ html.play-intro .intro { display: grid; }
   font-family: var(--f-hand); font-size: clamp(2.2rem, 1.3rem + 3.6vw, 4.6rem); line-height: 1.08;
   text-align: center; text-wrap: balance; max-width: 18ch; margin: 0 auto;
 }
+.vote__scale { display: block; width: clamp(210px, 24vw, 300px); height: auto; margin: clamp(14px, 2.4vw, 28px) auto 0; overflow: visible; }
+.scale__label { font-family: var(--f-hand); font-size: 21px; fill: var(--ink); }
+.scale__q { font-family: var(--f-hand); font-size: 30px; fill: var(--sky-deep); text-anchor: middle; }
+.motion .scale__q { opacity: 0; }
 .vote__prompt { text-align: center; margin: 1em auto 0; color: var(--ink-soft); max-width: 52ch; }
 .vote__choices {
   display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(20px, 4vw, 56px);
@@ -492,6 +498,7 @@ html.play-intro .intro { display: grid; }
 .vote.has-voted .choice[aria-pressed='false'] { --bubble-bg: var(--paper); border-color: var(--stone); }
 .vote.has-voted .choice[aria-pressed='false'] .bubble__tail path { stroke: var(--stone); }
 .vote__skip { display: block; margin: 26px auto 0; }
+.vote.is-ruled .vote__skip { display: none; }
 .ruling { position: relative; margin-top: clamp(40px, 6vw, 72px); padding-bottom: clamp(40px, 6vw, 80px); }
 .ruling__tally {
   display: flex; align-items: center; justify-content: center; gap: clamp(16px, 3vw, 40px);
@@ -673,13 +680,26 @@ html.play-intro .intro { display: grid; }
 .about { max-width: 64ch; margin: clamp(28px, 4vw, 48px) auto 0; text-align: left; }
 .credits { margin: clamp(32px, 5vw, 56px) auto 0; display: grid; gap: 6px; font-size: var(--fs-small); }
 .credits__names { font-family: var(--f-hand); font-size: clamp(1.4rem, 1.1rem + 0.8vw, 1.8rem); }
+.credits__names { display: flex; flex-wrap: wrap; justify-content: center; }
 .credits__names span { white-space: nowrap; }
 .credits__names span + span::before { content: '·'; margin: 0 0.5em; color: var(--ink-soft); }
 .credits p { margin: 0; }
 .close__top { margin-top: 32px; }
-.close__stage { position: relative; overflow: hidden; height: clamp(130px, 16vw, 200px); margin-top: clamp(40px, 6vw, 72px); background: linear-gradient(var(--paper) 0 0) top / 100% 100% no-repeat; }
+.close__stage { position: relative; overflow: hidden; height: clamp(190px, 19vw, 250px); margin-top: clamp(40px, 6vw, 72px); background: linear-gradient(var(--paper) 0 0) top / 100% 100% no-repeat; }
 .close__bench { position: absolute; left: 50%; bottom: 14px; width: clamp(260px, 36vw, 480px); transform: translateX(-50%); }
 .close__floor { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: var(--caption); }
+.parade { position: absolute; inset: 0 0 13px; z-index: 2; pointer-events: none; }
+.walker {
+  position: absolute; bottom: 0; left: var(--x); width: clamp(64px, 11vw, 160px);
+  display: flex; flex-direction: column; align-items: center;
+  pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.walker--pair { width: clamp(80px, 13vw, 190px); }
+.walker__bob { width: 100%; transform-origin: 50% 100%; }
+.walker__bob img { width: 100%; height: auto; user-select: none; }
+.walker__legs { display: block; width: 46%; height: 16px; margin-top: -3px; overflow: visible; }
+.walker--pair .walker__legs { width: 92%; }
+.walker__legs path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
 /* ==========================================================================
    Reader overlay (Supreme Court slip opinion)
@@ -834,6 +854,8 @@ html.reader-open body { overflow: hidden; }
    ========================================================================== */
 .motion .hero [data-hero-qtext] { opacity: 0; }
 .motion [data-split] { visibility: hidden; }
+.motion [data-band]:not(.is-in) { clip-path: inset(0% 100% 0% 0% round 14px); }
+.motion [data-band]:not(.is-in) > * { opacity: 0; }
 .js .ruling:not(.is-shown) { display: none; }
 .vote__bg { inset: -48px 0 0; transition: none; }
 
@@ -841,6 +863,27 @@ html.reader-open body { overflow: hidden; }
 .stage { container-type: size; width: 100%; height: 100%; }
 .stage__frame { width: min(100cqw, calc(100cqh * 1906 / 1294)); height: auto; aspect-ratio: 1906 / 1294; }
 .lift-q { top: 14vh; }
+.lift-q__mark {
+  position: absolute; font-family: var(--f-hand); font-size: clamp(2rem, 1.4rem + 2vw, 3.4rem); line-height: 1;
+  color: var(--sky-deep); opacity: 0; rotate: var(--r); pointer-events: none;
+}
+.lift-q__mark:nth-child(odd) { color: var(--bench); }
+.scroll-hint {
+  position: absolute; right: var(--gutter); bottom: clamp(20px, 3.4vh, 32px); z-index: 3;
+  display: flex; align-items: center; gap: 10px; max-width: 220px;
+  font-family: var(--f-hand); font-size: 1.05rem; line-height: 1.2; color: var(--ink);
+  padding: 8px 14px 8px 10px; background: var(--paper); border: 2px solid var(--ink);
+  border-radius: var(--r-wobble); box-shadow: var(--print);
+}
+.scroll-hint__mouse { width: 20px; height: 31px; flex: none; }
+.scroll-hint__wheel { animation: wheel 1.6s var(--ease-out) infinite; }
+@keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(10px); opacity: 0; } 100% { transform: translateY(0); opacity: 0; } }
+@media (max-width: 1180px) { .scroll-hint span { display: none; } .lift-q__mark {
+  position: absolute; font-family: var(--f-hand); font-size: clamp(2rem, 1.4rem + 2vw, 3.4rem); line-height: 1;
+  color: var(--sky-deep); opacity: 0; rotate: var(--r); pointer-events: none;
+}
+.lift-q__mark:nth-child(odd) { color: var(--bench); }
+.scroll-hint { padding: 8px; } }
 .lift-patch {
   position: absolute; left: 2px; right: 2px; bottom: 2px; top: 82.75%;
   background: var(--band); border-radius: 0 0 calc(var(--r-panel) - 2px) calc(var(--r-panel) - 2px);

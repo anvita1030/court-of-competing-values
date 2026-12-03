@@ -6,7 +6,10 @@ import { app, gsap, ScrollTrigger, $, $$, EASE, scrollToY } from './app';
  */
 const PANEL_TO_PARAGRAPH = [0, 0, 1, 2, 2, 2, 3, 3];
 const STEP = 80; // vh of scroll per panel
-const Q_TOP = 0.14; // the lifted question settles at 14vh — matches CSS --q-top
+// The lifted question settles at 14vh (CSS .lift-q / .vote.after-pin). The vote section starts
+// rising into view 86vh before the pin ends; a short tail keeps that rise overlapping the lift
+// so the question never sits alone above an empty screen.
+const TAIL = 36;
 
 type Vars = gsap.TweenVars;
 /** Per-transition variations — one family: slide / zoom / lift / cut / tilt. */
@@ -60,7 +63,8 @@ function buildPinned(sec: HTMLElement, pin: HTMLElement, vote: HTMLElement) {
   const patch = document.createElement('div');
   patch.className = 'lift-patch';
   slots[7].appendChild(patch);
-  const fade = [$('.comic-pin__head', pin), $('.filmstrip', pin), $('[data-facts]', pin)];
+  const hint = $('[data-scroll-hint]', pin);
+  const fade = [$('.comic-pin__head', pin), $('.filmstrip', pin), $('[data-facts]', pin), hint].filter(Boolean) as HTMLElement[];
 
   // --- Build the timeline ---
   const tl = gsap.timeline({ defaults: { ease: 'none' } });
@@ -92,6 +96,8 @@ function buildPinned(sec: HTMLElement, pin: HTMLElement, vote: HTMLElement) {
     rest.push(t);
     t += STEP - tr.dur - 4;
   }
+  // The hint has done its job by panel 8.
+  if (hint) tl.to(hint, { autoAlpha: 0, y: 10, duration: 14 }, t - STEP + 8);
   // Hold on panel 8, then the footnote takes over the text column.
   swapFact(facts[3], facts[4], t);
   const noteAt = t + 20;
@@ -114,12 +120,20 @@ function buildPinned(sec: HTMLElement, pin: HTMLElement, vote: HTMLElement) {
   tl.fromTo(lift, { autoAlpha: 0, x: () => lf.x, y: () => lf.y, scale: () => lf.scale },
     { autoAlpha: 1, duration: 5, immediateRender: false }, t)
     .fromTo(patch, { opacity: 0 }, { opacity: 1, duration: 5, immediateRender: false }, t)
-    .to(slots[7], { scale: 0.9, yPercent: 8, autoAlpha: 0, duration: 40, ease: EASE.in }, t + 8)
-    .to(fade, { autoAlpha: 0, duration: 24 }, t + 8)
-    .to(lift, { x: 0, y: 0, scale: 1, duration: 52, ease: 'power3.inOut' }, t + 8);
-  t += 64;
+    .to(slots[7], { scale: 0.86, yPercent: 16, autoAlpha: 0, duration: 20, ease: EASE.in }, t + 4)
+    .to(fade, { autoAlpha: 0, duration: 16 }, t + 4)
+    .to(lift, { x: 0, y: 0, scale: 1, duration: 40, ease: 'power3.inOut' }, t + 6);
+  // Question marks pop around the settled question while the vote rises in under it.
+  const marks = $$('[data-mark]', lift);
+  if (marks.length) {
+    tl.fromTo(marks, { autoAlpha: 0, scale: 0.3, y: 14 },
+      { autoAlpha: 1, scale: 1, y: 0, duration: 8, stagger: 3, ease: 'back.out(2.2)', immediateRender: false }, t + 30)
+      .to(marks, { y: (i) => (i % 2 ? -10 : 8), rotate: (i) => (i % 2 ? 14 : -12), duration: 30, ease: 'sine.inOut', stagger: 2 }, t + 40)
+      .to(marks, { autoAlpha: 0, scale: 0.6, duration: 6, stagger: 1 }, t + 48 + TAIL - 12);
+  }
+  t += 48;
   // Tail: the vote section (with its buttons) rises in under the settled question.
-  tl.to({}, { duration: (1 - Q_TOP) * 100 });
+  tl.to({}, { duration: TAIL }, t);
 
   // --- Scroll binding ---
   let current = -1;
@@ -175,6 +189,6 @@ function buildPinned(sec: HTMLElement, pin: HTMLElement, vote: HTMLElement) {
       parent.insertBefore(node, next);
     }
     patch.remove();
-    gsap.set([...slots, ...facts, ...fade, lift], { clearProps: 'all' });
+    gsap.set([...slots, ...facts, ...fade, lift, ...$$('[data-mark]', lift)], { clearProps: 'all' });
   };
 }

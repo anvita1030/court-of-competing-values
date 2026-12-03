@@ -13,14 +13,16 @@ export function initDraw() {
   });
 }
 
-/** Section bands slide in like a turned page. */
+/** Section bands wipe open left→right once, with the lettering settling in just behind. */
 export function initBands() {
   $$('[data-band]').forEach((band) => {
-    const title = band.querySelector('.band__title');
-    const tl = gsap.timeline({ scrollTrigger: { trigger: band, start: 'top 85%', toggleActions: 'play none none none' } });
-    tl.from(band, { clipPath: 'inset(0% 100% 0% 0% round 14px)', duration: 0.8, ease: EASE.big })
-      .from(band.children, { y: 18, opacity: 0, duration: 0.6, stagger: 0.08, ease: EASE.out }, 0.3);
-    void title;
+    const kids = Array.from(band.children);
+    // Initial hidden state comes from CSS (.motion [data-band]) so nothing renders then re-animates.
+    gsap.timeline({ scrollTrigger: { trigger: band, start: 'top 88%', toggleActions: 'play none none none' } })
+      .fromTo(band, { clipPath: 'inset(0% 100% 0% 0% round 14px)' },
+        { clipPath: 'inset(0% 0% 0% 0% round 14px)', duration: 0.75, ease: 'power3.inOut', immediateRender: false })
+      .fromTo(kids, { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.06, ease: EASE.out, immediateRender: false }, 0.28)
+      .add(() => { band.classList.add('is-in'); gsap.set([band, ...kids], { clearProps: 'clipPath,opacity,transform' }); });
   });
 }
 
@@ -72,7 +74,7 @@ export function initPolicy() {
     .from(recs, { y: 90, x: -30, rotate: (i) => [-6, 4, -3][i % 3], opacity: 0, stagger: 0.18, duration: 0.6, ease: EASE.out });
 }
 
-/** Close: the gavel taps once more and the empty bench sinks away. */
+/** Close: the gavel taps once more, the bench settles, and tiny justices waddle about. */
 export function initClose() {
   const close = $('#close');
   if (!close || app.reduce) return;
@@ -84,9 +86,74 @@ export function initClose() {
     .set(tap, { opacity: 1 }, 0.5)
     .to(head, { rotate: -10, duration: 0.25, ease: EASE.out }, 0.5)
     .set(tap, { opacity: 0 }, 0.68);
-  gsap.fromTo('[data-close-bench]', { yPercent: -8 }, {
-    yPercent: 46, ease: 'none',
+  gsap.fromTo('[data-close-bench]', { yPercent: -6 }, {
+    yPercent: 18, ease: 'none',
     scrollTrigger: { trigger: '.close__stage', start: 'top 85%', end: 'bottom bottom', scrub: 0.5 },
+  });
+  initParade();
+}
+
+/**
+ * Mini justices wander the courtroom floor: cut-out bodies, stubby legs, and a deliberately
+ * choppy stepped bob, like paper cut-outs. Runs only while the stage is on screen.
+ */
+function initParade() {
+  const stage = $('.close__stage');
+  const walkers = $$('[data-walker]');
+  if (!stage || !walkers.length) return;
+  const rand = gsap.utils.random;
+  let running = false;
+
+  const states = walkers.map((w, i) => {
+    const bob = w.querySelector('[data-bob]')!;
+    const legL = w.querySelectorAll('[data-leg="l"]');
+    const legR = w.querySelectorAll('[data-leg="r"]');
+    const maxX = () => Math.max(0, stage.clientWidth - w.offsetWidth);
+    let x = maxX() * ((i + 0.5) / walkers.length) + rand(-30, 30);
+    gsap.set(w, { left: 0, x });
+    // Stepped (two-pose) waddle: no in-betweens, on purpose.
+    const step = rand(0.15, 0.2);
+    const waddle = gsap.timeline({ repeat: -1, paused: true })
+      .set(bob, { y: -5, rotation: 5 }, 0).set(legL, { rotation: 22, transformOrigin: '50% 0%' }, 0).set(legR, { rotation: -14, transformOrigin: '50% 0%' }, 0)
+      .set(bob, { y: 0, rotation: -5 }, step).set(legL, { rotation: -14 }, step).set(legR, { rotation: 22 }, step)
+      .set({}, {}, step * 2);
+    const st = { move: null as gsap.core.Tween | null, wait: null as gsap.core.Tween | null, waddle };
+    const stand = () => { waddle.pause(0); gsap.set(bob, { y: 0, rotation: 0 }); gsap.set([...legL, ...legR], { rotation: 0 }); };
+    const next = () => {
+      if (!running) return;
+      const target = rand(0, maxX());
+      const dist = Math.abs(target - x);
+      if (dist < 40) { st.wait = gsap.delayedCall(0.3, next); return; }
+      waddle.play();
+      st.move = gsap.to(w, {
+        x: target, duration: dist / rand(34, 62), ease: 'none',
+        onUpdate: () => { x = gsap.getProperty(w, 'x') as number; },
+        onComplete: () => {
+          x = target; stand();
+          // Pause to look around (a little hop now and then), then wander off again.
+          if (Math.random() < 0.35) gsap.to(bob, { y: -16, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out' });
+          st.wait = gsap.delayedCall(rand(0.6, 2.6), next);
+        },
+      });
+    };
+    w.addEventListener('click', () => gsap.to(bob, { y: -26, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out', overwrite: 'auto' }));
+    return { st, next, stand };
+  });
+
+  ScrollTrigger.create({
+    trigger: stage, start: 'top bottom', end: 'bottom top',
+    onToggle: (self) => {
+      running = self.isActive;
+      states.forEach(({ st, next, stand }, i) => {
+        if (running) {
+          if (st.move?.isActive() || st.move?.paused()) { st.move.resume(); st.waddle.play(); }
+          else if (st.wait?.paused()) st.wait.resume();
+          else st.wait = gsap.delayedCall(0.2 + i * 0.35, next);
+        } else {
+          st.move?.pause(); st.wait?.pause(); stand();
+        }
+      });
+    },
   });
 }
 
