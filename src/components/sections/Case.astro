@@ -1,0 +1,72 @@
+---
+import { Picture } from 'astro:assets';
+import Band from '../Band.astro';
+import { inline } from '../../lib/md';
+import { comicPanels, PANEL_ALT, PANEL_TO_PARAGRAPH, lqip } from '../../lib/data';
+interface Props { bg: { data: Record<string, any>; paragraphs: string[] }; footnote: string[]; question: string }
+const { bg, footnote, question } = Astro.props;
+const panels = comicPanels();
+const blurs = await Promise.all(panels.map((_, i) => lqip(`src/assets/comic/panel-${i + 1}.png`)));
+// Last panel index for each paragraph: in the stacked layout the paragraph follows its panels.
+const lastPanelOf = (pi: number) => PANEL_TO_PARAGRAPH.lastIndexOf(pi);
+const groups = ['Panels 1–2', 'Panel 3', 'Panels 4–6', 'Panels 7–8'];
+---
+<section class="case" id="case" data-chapter="Case Background" aria-labelledby="case-h">
+  <div class="wrap case__intro">
+    <Band num="02" id="case-h">{bg.data.section ?? 'Case Background'}</Band>
+  </div>
+
+  <!-- Stacked layout: mobile, reduced motion and no-JS. JS moves these nodes into the pinned stage. -->
+  <ol class="comic-list wrap" data-comic-list>
+    {panels.map((src, i) => (
+      <li class="comic-item" data-item={i}>
+        <span class="comic-num" aria-hidden="true">{i + 1} / 8</span>
+        <figure style="margin:0">
+          <div class="panel-img" data-panel={i} style={`background-image:url(${blurs[i]})`}>
+            <Picture src={src} alt={PANEL_ALT[i]} widths={[640, 960, 1280, 1600]}
+              sizes="(min-width: 900px) min(62vw, 1200px), calc(100vw - 32px)" formats={['avif']} fallbackFormat="webp"
+              loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+          </div>
+        </figure>
+        {lastPanelOf(PANEL_TO_PARAGRAPH[i]) === i && (
+          <p class="comic-item__text" data-fact={PANEL_TO_PARAGRAPH[i]} set:html={inline(bg.paragraphs[PANEL_TO_PARAGRAPH[i]] ?? '')} />
+        )}
+      </li>
+    ))}
+    <li class="comic-item" data-note-home>
+      <aside class="footnote" id="case-note" aria-label="A note on this case" data-note>
+        <span class="footnote__mark" aria-hidden="true">*</span>
+        <div>{footnote.map((p) => <p set:html={inline(p)} />)}</div>
+      </aside>
+    </li>
+  </ol>
+
+  <!-- Pinned layout (desktop, motion on) -->
+  <div class="comic-pin" data-comic-pin>
+    <div class="comic-pin__grid">
+      <div class="comic-pin__head">
+        <p class="hand" style="margin:0;font-size:clamp(1.15rem,1rem+.5vw,1.45rem)"><span aria-hidden="true">✦ </span><i>United States v. Flores</i> — the facts</p>
+        <p class="comic-pin__count" aria-live="off"><span class="sr-only">Panel </span><b data-count>1</b> / 8</p>
+      </div>
+      <div class="stage">
+        <div class="stage__frame" data-frame>
+          {panels.map((_, i) => <div class="stage__panel" data-slot={i}></div>)}
+        </div>
+      </div>
+      <div class="facts" data-facts>
+        {groups.map((g, i) => <div class="facts__p" data-fact-slot={i}><span class="facts__label" aria-hidden="true">{g}</span></div>)}
+        <div class="facts__p" data-fact-slot="note"></div>
+      </div>
+      <ol class="filmstrip" aria-label="Jump to a comic panel">
+        {panels.map((src, i) => (
+          <li>
+            <button type="button" data-thumb={i} aria-label={`Panel ${i + 1} of 8`} aria-current={i === 0 ? 'true' : 'false'}>
+              <Picture src={src} alt="" widths={[120, 180]} sizes="86px" formats={['avif']} fallbackFormat="webp" loading="lazy" />
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+    <div class="lift-q wrap" aria-hidden="true" data-lift><p class="vote__q" style="margin:0 auto"><span data-lift-text>{question}</span></p></div>
+  </div>
+</section>

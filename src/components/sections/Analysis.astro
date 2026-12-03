@@ -1,0 +1,85 @@
+---
+import Band from '../Band.astro';
+import Placeholder from '../Placeholder.astro';
+import { inline, isPlaceholder } from '../../lib/md';
+import type { Opinion } from '../../lib/data';
+interface Props { analysis: { data: Record<string, any>; paragraphs: string[] }; opinions: Opinion[] }
+const { analysis, opinions } = Astro.props;
+const spec = analysis.data.spectrum ?? { justices: [] };
+const rows: string[] = analysis.data.matrix?.rows ?? [];
+const bySlug = Object.fromEntries(opinions.map((o) => [o.slug, o]));
+const markers = (spec.justices as any[]).map((j) => ({ ...j, o: bySlug[j.slug] })).filter((m) => m.o);
+// Matrix cells: frontmatter may later supply matrix.cells[slug][rowIndex]; until then, placeholders.
+const cells = (analysis.data.matrix?.cells ?? {}) as Record<string, string[]>;
+const cell = (slug: string, r: number) => cells?.[slug]?.[r];
+---
+<section class="section analysis" id="analysis" data-chapter="Where the Justices Land" aria-labelledby="analysis-h">
+  <div class="wrap">
+    <Band num="05" id="analysis-h">{analysis.data.section ?? 'Where the Justices Land'}</Band>
+
+    <div class="analysis__intro">
+      {analysis.paragraphs.map((p) => isPlaceholder(p)
+        ? <Placeholder><p set:html={inline(p)} /></Placeholder>
+        : <p class="prose" set:html={inline(p)} />)}
+    </div>
+
+    <figure class="spectrum" style="margin-inline:auto" aria-labelledby="spectrum-cap" data-spectrum>
+      <figcaption id="spectrum-cap" class="matrix-title">What each justice would require before a forensic phone search</figcaption>
+      <div class="spectrum__track">
+        <svg class="spectrum__line" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-hidden="true">
+          <path class="draw" data-draw vector-effect="non-scaling-stroke" d="M8 15 C 180 11, 330 19, 500 14.5 C 670 10, 820 18, 992 15" />
+          <path class="draw" data-draw vector-effect="non-scaling-stroke" d="M22 4 L6 15 L22 26" />
+          <path class="draw" data-draw vector-effect="non-scaling-stroke" d="M978 4 L994 15 L978 26" />
+        </svg>
+        {markers.map((m, i) => (
+          <button type="button" class:list={['marker', m.position < 18 && 'marker--edge-l', m.position > 82 && 'marker--edge-r']}
+            style={`--pos:${m.position}%`} data-marker={m.slug} data-side={m.o.data.side} data-pos={m.position}
+            aria-describedby={`tip-${m.slug}`}>
+            <span class="marker__name">{m.o.short}</span>
+            <span class:list={['marker__face', m.o.pill && 'marker__face--pill']} aria-hidden="true">
+              <img src={m.o.figureWebp} alt="" width={m.o.figure.width} height={m.o.figure.height} loading="lazy" decoding="async" style={m.o.head} />
+            </span>
+            <span class="marker__stem" aria-hidden="true"></span>
+            <span class="sr-only">{m.o.data.justice}, {m.o.data.side}</span>
+            <span class="marker__tip" role="tooltip" id={`tip-${m.slug}`}>{m.standard}</span>
+          </button>
+        ))}
+      </div>
+      <div class="spectrum__ends"><span>← {spec.leftLabel}</span><span>{spec.rightLabel} →</span></div>
+    </figure>
+
+    <div class="matrix-wrap">
+      <h3 class="matrix-title">The frameworks, side by side</h3>
+      <table class="matrix" data-matrix>
+        <caption>Cells marked “to be written” are drafts the team is still completing.</caption>
+        <thead>
+          <tr>
+            <td class="corner"></td>
+            {opinions.map((o) => <th scope="col" data-col={o.slug} data-side={o.data.side}>{o.data.justice}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, ri) => (
+            <tr>
+              <th scope="row">{r}</th>
+              {opinions.map((o) => {
+                const v = cell(o.slug, ri);
+                return v && !isPlaceholder(v)
+                  ? <td data-col={o.slug} style="font-style:normal;color:var(--ink);border-style:solid" set:html={inline(v)} />
+                  : <td data-col={o.slug}><span class="sr-only">Draft: </span>to be written</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div class="matrix-cards">
+        {opinions.map((o) => (
+          <div class="mcard" data-side={o.data.side}>
+            <h4>{o.data.justice}</h4>
+            <dl>{rows.map((r, ri) => <><dt>{r}</dt><dd>{cell(o.slug, ri) ?? 'to be written'}</dd></>)}</dl>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>

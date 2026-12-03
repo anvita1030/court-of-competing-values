@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import Intro from '../components/sections/Intro.astro';
+import Hero from '../components/sections/Hero.astro';
+import Problem from '../components/sections/Problem.astro';
+import Case from '../components/sections/Case.astro';
+import Vote from '../components/sections/Vote.astro';
+import Opinions from '../components/sections/Opinions.astro';
+import Analysis from '../components/sections/Analysis.astro';
+import Policy from '../components/sections/Policy.astro';
+import Close from '../components/sections/Close.astro';
+import Reader from '../components/sections/Reader.astro';
+import { loadOpinions, page } from '../lib/data';
+
+const site = await page('site');
+const problem = await page('problem-statement');
+const background = await page('case-background');
+const footnote = await page('case-footnote');
+const analysis = await page('comparative-analysis');
+const policy = await page('policy-recommendations');
+const opinions = await loadOpinions();
+const QUESTION = 'What will the Supreme Court decide?';
+---
+<Base title={site.data.title} description={site.data.centralQuestion}>
+  <a class="skip-link" href="#problem">Skip to content</a>
+  <div class="progress" aria-hidden="true" data-progress></div>
+  <div class="chapter" aria-hidden="true" data-chapter-label><b data-chapter-num></b><span data-chapter-name></span></div>
+  <Intro />
+  <div class="page" id="page" data-page>
+    <Hero site={site.data} />
+    <main id="main">
+      <Problem problem={problem} ethical={site.data.ethicalQuestion} />
+      <Case bg={background} footnote={footnote.paragraphs} question={QUESTION} />
+      <Vote opinions={opinions} ruling={site.data.ruling} question={QUESTION} />
+      <Opinions opinions={opinions} />
+      <Analysis analysis={analysis} opinions={opinions} />
+      <Policy policy={policy} />
+    </main>
+    <Close site={site} />
+  </div>
+  <Reader opinions={opinions} />
+  <script>
+    import '../scripts/main';
+  </script>
+</Base>

@@ -1,0 +1,8 @@
+---
+import Gavel from '../Gavel.astro';
+---
+<div class="intro" id="intro" aria-hidden="true">
+  <Gavel class="intro__gavel" />
+  <div class="intro__word">{'ALL RISE'.split('').map((c) => <span>{c === ' ' ? ' ' : c}</span>)}</div>
+  <div class="intro__skip">click or scroll to skip</div>
+</div>

@@ -1,0 +1,66 @@
+---
+import { Picture } from 'astro:assets';
+import Band from '../Band.astro';
+import Bubble from '../Bubble.astro';
+import type { Opinion } from '../../lib/data';
+import { inline } from '../../lib/md';
+interface Props { opinions: Opinion[] }
+const { opinions } = Astro.props;
+const majority = opinions.filter((o) => o.data.side === 'majority');
+const dissent = opinions.filter((o) => o.data.side === 'dissent');
+---
+<section class="section majority" id="majority" data-chapter="The Majority" aria-labelledby="majority-h">
+  <div class="wrap">
+    <Band num="03" id="majority-h">The Majority — {majority.length} Justices</Band>
+    <div class="cards cards--3" data-cards>
+      {majority.map((o) => (
+        <article class="jcard" data-card={o.slug} aria-labelledby={`card-${o.slug}`}>
+          <div class="jcard__art" aria-hidden="true">
+            <div class="jcard__figure"><Picture src={o.figure} alt="" widths={[390, 772]} sizes="(max-width: 760px) 84vw, (max-width: 1100px) 40vw, 360px" formats={['avif']} fallbackFormat="webp" loading="lazy" /></div>
+            <div class="jcard__bench"><Picture src={o.bench} alt="" widths={[390, 772]} sizes="(max-width: 760px) 84vw, (max-width: 1100px) 40vw, 360px" formats={['avif']} fallbackFormat="webp" loading="lazy" /></div>
+          </div>
+          <div class="jcard__body">
+            <h3 class="jcard__name" id={`card-${o.slug}`}>{o.data.justice}</h3>
+            <p class="jcard__framework">{o.data.framework}</p>
+            {o.data.holding && <p class="jcard__holding"><span class="sr-only">Holding: </span>{o.data.holding}</p>}
+            <ul class="chips" aria-label="Sections of the opinion">
+              {o.sections.map((s) => <li><b>{s.roman}.</b> {s.title}</li>)}
+            </ul>
+            <Bubble class="jcard__cta" href={`#opinion/${o.slug}`} data-open={o.slug}>
+              Read the full opinion <span class="arrow" aria-hidden="true">→</span><span class="sr-only"> by {o.data.justice}</span>
+            </Bubble>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<div class="divider" aria-hidden="true">
+  <svg viewBox="0 0 40 180" preserveAspectRatio="none"><path class="draw" data-draw style="stroke:var(--bench)" d="M20 2 C 17 30, 24 52, 19.5 80 C 15.5 106, 23 130, 20.5 178" /></svg>
+  <span>the other side of the bench</span>
+</div>
+
+<section class="section dissent" id="dissent" data-chapter="The Dissent" aria-labelledby="dissent-h">
+  <div class="wrap">
+    <Band num="04" id="dissent-h" variant="bench">The Dissent — {dissent.length} Justices</Band>
+    <div class="cards cards--2" data-cards>
+      {dissent.map((o) => (
+        <article class="jcard jcard--dissent" data-card={o.slug} aria-labelledby={`card-${o.slug}`}>
+          <div class="jcard__art" aria-hidden="true">
+            <div class="jcard__figure"><Picture src={o.figure} alt="" widths={[390, 772]} sizes="(max-width: 760px) 84vw, 500px" formats={['avif']} fallbackFormat="webp" loading="lazy" /></div>
+            <div class="jcard__bench"><Picture src={o.bench} alt="" widths={[390, 772]} sizes="(max-width: 760px) 84vw, 500px" formats={['avif']} fallbackFormat="webp" loading="lazy" /></div>
+          </div>
+          <div class="jcard__body">
+            <h3 class="jcard__name" id={`card-${o.slug}`}>{o.data.justice}</h3>
+            <p class="jcard__framework">{o.data.framework}</p>
+            <p class="jcard__excerpt" set:html={inline(o.preamble[0] ?? '')} />
+            <Bubble class="jcard__cta" variant="bench" href={`#opinion/${o.slug}`} data-open={o.slug}>
+              Read the full dissent <span class="arrow" aria-hidden="true">→</span><span class="sr-only"> by {o.data.justice}</span>
+            </Bubble>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

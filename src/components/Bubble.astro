@@ -1,0 +1,17 @@
+---
+// Speech-bubble button/link: the site's primary call to action.
+interface Props {
+  href?: string;
+  tail?: 'left' | 'right';
+  variant?: 'default' | 'ink' | 'bench';
+  class?: string;
+  [key: string]: any;
+}
+const { href, tail = 'left', variant = 'default', class: cls = '', ...rest } = Astro.props;
+const classes = ['bubble', tail === 'right' && 'bubble--right', variant !== 'default' && `bubble--${variant}`, cls].filter(Boolean).join(' ');
+const Tag = href ? 'a' : 'button';
+---
+<Tag class={classes} href={href} type={href ? undefined : 'button'} {...rest}>
+  <slot />
+  <svg class="bubble__tail" viewBox="0 0 26 18" aria-hidden="true" focusable="false"><path d="M1.5 -1 C 6 5, 5.5 11, 2.5 16.5 C 11 13, 18 7.5, 24 -1" /></svg>
+</Tag>

@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import Gavel from '../components/Gavel.astro';
+import Bubble from '../components/Bubble.astro';
+const home = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base title="Case dismissed · The Court of Competing Values" description="This page could not be found." intro={false}>
+  <main class="notfound">
+    <Gavel class="notfound__gavel" />
+    <p class="docket"><i>404 · No such docket</i></p>
+    <h1 class="notfound__title">This case has been dismissed.</h1>
+    <p class="notfound__text">The page you were looking for isn’t on the Court’s calendar.</p>
+    <Bubble href={home}>Return to the courtroom <span aria-hidden="true">→</span></Bubble>
+  </main>
+  <script is:inline>window.__ccvReady = true;</script>
+</Base>
+<style>
+  .notfound { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; padding: 40px 16px; background: var(--sky); }
+  .notfound__gavel { width: 140px; height: 136px; }
+  .notfound__title { font-family: var(--f-hand); font-size: clamp(2.4rem, 1.4rem + 4vw, 4.8rem); line-height: 1.05; max-width: 16ch; }
+  .notfound__text { margin: 0 0 12px; font-size: var(--fs-body); }
+</style>

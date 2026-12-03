@@ -1,0 +1,34 @@
+---
+import Band from '../Band.astro';
+import Placeholder from '../Placeholder.astro';
+import { inline, isPlaceholder } from '../../lib/md';
+interface Props { policy: { data: Record<string, any>; paragraphs: string[] } }
+const { policy } = Astro.props;
+const recs = (policy.data.recommendations ?? []) as { title: string; actor: string; action: string; feasibility: string }[];
+const anyPh = (r: (typeof recs)[number]) => [r.title, r.actor, r.action, r.feasibility].some(isPlaceholder);
+---
+<section class="section policy" id="policy" data-chapter="Policy Recommendations" aria-labelledby="policy-h">
+  <div class="wrap">
+    <Band num="06" id="policy-h">{policy.data.section ?? 'Policy Recommendations'}</Band>
+    <div class="policy__intro">
+      {policy.paragraphs.map((p) => isPlaceholder(p)
+        ? <Placeholder><p set:html={inline(p)} /></Placeholder>
+        : <p class="prose" set:html={inline(p)} />)}
+    </div>
+    <ol class="recs" data-recs>
+      {recs.map((r, i) => (
+        <li class:list={['panel', anyPh(r) && 'rec']} data-rec style="overflow:visible">
+          {anyPh(r) && <span class="ph__tag">Draft — to be written</span>}
+          <h3 class="panel__band" style="border-radius:var(--r-panel) var(--r-panel) 0 0"><span class="rec__num hand" aria-hidden="true">{i + 1}</span><span>{r.title}</span></h3>
+          <div class="panel__body">
+            <dl>
+              <div><dt>Actor</dt><dd>{r.actor}</dd></div>
+              <div><dt>Action</dt><dd>{r.action}</dd></div>
+            </dl>
+          </div>
+          <p class="panel__caption" style="margin:0;border-radius:0 0 var(--r-panel) var(--r-panel)"><b>Feasibility</b><span>{r.feasibility}</span></p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

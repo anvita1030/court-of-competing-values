@@ -1,0 +1,32 @@
+---
+import { Picture } from 'astro:assets';
+import bench from '../../assets/justices/anaja-bench.png';
+interface Props { site: Record<string, any> }
+const { site } = Astro.props;
+const [first, ...rest] = String(site.title).split(' of ');
+---
+<header class="hero" id="top" data-chapter="" aria-labelledby="hero-title">
+  <div class="hero__sky" data-hero-sky></div>
+  <div class="hero__inner">
+    <p class="docket" data-hero-in><span class="sr-only">Case: </span><i>{site.caseCaption}</i></p>
+    <h1 class="hero__title" id="hero-title">
+      {rest.length ? (<><span class="line">{first} of</span><span class="line">{rest.join(' of ')}</span></>) : site.title}
+    </h1>
+    <p class="hero__authors" data-hero-in>
+      {site.authors.map((a: string) => <span>{a}</span>)}
+    </p>
+    <p class="hero__q" data-hero-q>
+      <span class="hero__q-label" data-hero-in>The central question</span>
+      <span data-hero-qtext>{site.centralQuestion}</span>
+    </p>
+  </div>
+  <div class="hero__stage" aria-hidden="true">
+    <div class="hero__bench" data-hero-bench>
+      <Picture src={bench} alt="" widths={[400, 772]} sizes="(max-width: 760px) 82vw, 46vw" formats={['avif']} fallbackFormat="webp" loading="eager" fetchpriority="high" />
+    </div>
+  </div>
+  <a class="cue" href="#problem" data-hero-in>
+    <span>Scroll to begin</span>
+    <svg viewBox="0 0 34 54" aria-hidden="true"><path class="draw" d="M17 3 C 15 16, 19 28, 16.5 46" /><path class="draw" d="M7 37 C 11 41, 14 44, 16.5 48 C 19 43, 23 39, 27.5 35.5" /></svg>
+  </a>
+</header>

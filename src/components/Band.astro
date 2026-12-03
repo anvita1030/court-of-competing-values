@@ -1,0 +1,10 @@
+---
+// Tan header band, lettered like the comic's "Customs & Border Protection Checkpoint" strip.
+interface Props { num?: string; id?: string; variant?: 'tan' | 'bench'; level?: 2 | 3 }
+const { num, id, variant = 'tan', level = 2 } = Astro.props;
+const H = `h${level}` as 'h2' | 'h3';
+---
+<div class:list={['band', variant === 'bench' && 'band--bench']} data-band>
+  {num && <span class="band__num" aria-hidden="true">{num}</span>}
+  <H class="band__title" id={id}><slot /></H>
+</div>

@@ -1,0 +1,29 @@
+---
+import { Picture } from 'astro:assets';
+import bench from '../../assets/justices/anaja-bench.png';
+import Gavel from '../Gavel.astro';
+import Bubble from '../Bubble.astro';
+import { inline } from '../../lib/md';
+interface Props { site: { data: Record<string, any>; paragraphs: string[] } }
+const { site } = Astro.props;
+---
+<footer class="section close" id="close" data-chapter="Adjourned" aria-labelledby="close-h">
+  <div class="wrap">
+    <Gavel class="close__gavel" />
+    <h2 class="close__title" id="close-h">The Court is adjourned.</h2>
+    <div class="about">
+      <span class="kicker">About this project</span>
+      {site.paragraphs.map((p) => <p set:html={inline(p)} />)}
+    </div>
+    <div class="credits">
+      <p class="credits__names">{site.data.authors.map((a: string) => <span>{a}</span>)}</p>
+      <p>{site.data.course} · Duke University</p>
+      <p>The fact pattern comes from the NYU Moot Court Invitational, used with permission. <a href="#case-note" data-note-link>Read the note</a>.</p>
+    </div>
+    <Bubble class="close__top" href="#top" data-top>Back to top <span aria-hidden="true">↑</span></Bubble>
+  </div>
+  <div class="close__stage" aria-hidden="true">
+    <div class="close__bench" data-close-bench><Picture src={bench} alt="" widths={[400, 772]} sizes="(max-width: 760px) 70vw, 36vw" formats={['avif']} fallbackFormat="webp" loading="lazy" /></div>
+    <div class="close__floor"></div>
+  </div>
+</footer>

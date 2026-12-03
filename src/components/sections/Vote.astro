@@ -1,0 +1,66 @@
+---
+import { Picture } from 'astro:assets';
+import Bubble from '../Bubble.astro';
+import type { Opinion } from '../../lib/data';
+interface Props { opinions: Opinion[]; ruling: { affirm: number; reverse: number; label: string }; question: string }
+const { opinions, ruling, question } = Astro.props;
+const majority = opinions.filter((o) => o.data.side === 'majority');
+const dissent = opinions.filter((o) => o.data.side === 'dissent');
+---
+<section class="section vote" id="vote" data-chapter="The Ruling" aria-labelledby="vote-q">
+  <div class="vote__bg" data-vote-bg></div>
+  <div class="wrap">
+    <h2 class="vote__q" id="vote-q">{question}</h2>
+    <p class="vote__prompt">Cast your vote before the Court rules. It’s saved only in this browser.</p>
+    <div class="vote__choices" role="group" aria-label="Your vote">
+      <Bubble class="choice" data-vote="affirm" aria-pressed="false">
+        <span class="choice__verb">Affirm</span>
+        <span class="choice__line">The search went too far. Keep the evidence out.</span>
+      </Bubble>
+      <Bubble class="choice" tail="right" data-vote="reverse" aria-pressed="false">
+        <span class="choice__verb">Reverse</span>
+        <span class="choice__line">The border exception covers it. Let the conviction stand.</span>
+      </Bubble>
+    </div>
+    <button type="button" class="textbtn vote__skip" data-vote="skip">Just show me the ruling</button>
+  </div>
+
+  <div class="ruling" data-ruling>
+    <p class="sr-only" aria-live="polite" data-ruling-live></p>
+    <div class="scene" data-scene>
+      <div class="stamp" data-stamp aria-hidden="true">AFFIRMED</div>
+      <div class="bench-row" aria-hidden="true" data-bench-row>
+        {[majority, dissent].map((group, gi) => (
+          <div class="bench-group" data-group={gi === 0 ? 'majority' : 'dissent'}>
+            {group.map((o) => (
+              <div class="seat" data-seat={o.slug}>
+                <div class="seat__clip">
+                  <div class="seat__figure" data-seat-figure>
+                    <Picture src={o.figure} alt="" widths={[260, 520]} sizes="(max-width: 760px) 30vw, 15.5vw" formats={['avif']} fallbackFormat="webp" loading="lazy" />
+                  </div>
+                  <div class="seat__bench">
+                    <Picture src={o.bench} alt="" widths={[260, 520]} sizes="(max-width: 760px) 30vw, 15.5vw" formats={['avif']} fallbackFormat="webp" loading="lazy" />
+                  </div>
+                </div>
+                <div class="seat__name">{o.short}</div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div class="floor" aria-hidden="true"></div>
+    </div>
+    <div class="wrap" data-ruling-text>
+      <div class="ruling__tally" role="img" aria-label={`${ruling.affirm} votes to affirm, ${ruling.reverse} to reverse`} style="margin-top:clamp(24px,4vw,40px)">
+        <div class="tally__side"><span class="tally__num" data-tally={ruling.affirm}>{ruling.affirm}</span><span class="tally__label">Affirm</span></div>
+        <div class="tally__dash" aria-hidden="true">—</div>
+        <div class="tally__side"><span class="tally__num" data-tally={ruling.reverse}>{ruling.reverse}</span><span class="tally__label">Reverse</span></div>
+      </div>
+      <p class="ruling__label">{ruling.label}</p>
+      <div class="ruling__you" data-you hidden>
+        <div class="bubble" role="status"><span data-you-text></span><svg class="bubble__tail" viewBox="0 0 26 18" aria-hidden="true"><path d="M1.5 -1 C 6 5, 5.5 11, 2.5 16.5 C 11 13, 18 7.5, 24 -1" /></svg></div>
+      </div>
+      <button type="button" class="textbtn ruling__replay" data-replay>↺ Replay the ruling</button>
+    </div>
+  </div>
+</section>

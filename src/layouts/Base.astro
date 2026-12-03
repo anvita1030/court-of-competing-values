@@ -1,0 +1,82 @@
+---
+import '../styles/global.css';
+import patrickWoff2 from '@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2?url';
+import nunitoWoff2 from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?url';
+import nunitoItalicWoff2 from '@fontsource-variable/nunito/files/nunito-latin-wght-italic.woff2?url';
+import caslonWoff2 from '@fontsource/libre-caslon-text/files/libre-caslon-text-latin-400-normal.woff2?url';
+import caslonItalicWoff2 from '@fontsource/libre-caslon-text/files/libre-caslon-text-latin-400-italic.woff2?url';
+import caslonBoldWoff2 from '@fontsource/libre-caslon-text/files/libre-caslon-text-latin-700-normal.woff2?url';
+
+interface Props {
+  title: string;
+  description: string;
+  bodyClass?: string;
+  /** false on secondary pages (404): never play the intro */
+  intro?: boolean;
+}
+const { title, description, bodyClass = '', intro = true } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const canonical = new URL(`${base}/`, Astro.site).href;
+const ogImage = new URL(`${base}/og.png`, Astro.site).href;
+---
+<!doctype html>
+<html lang="en" data-nointro={intro ? undefined : ''}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#9BC3EB" />
+    <meta name="color-scheme" content="light" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Five justices behind a wooden bench under the title The Court of Competing Values." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="icon" href={`${base}/favicon-32.png`} sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+
+    <link rel="preload" href={patrickWoff2} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={nunitoWoff2} as="font" type="font/woff2" crossorigin />
+
+    <style is:inline set:html={`
+      @font-face{font-family:"Patrick Hand";font-style:normal;font-weight:400;font-display:swap;src:url(${patrickWoff2}) format("woff2");}
+      @font-face{font-family:"Nunito";font-style:normal;font-weight:200 1000;font-display:swap;src:url(${nunitoWoff2}) format("woff2-variations");}
+      @font-face{font-family:"Nunito";font-style:italic;font-weight:200 1000;font-display:swap;src:url(${nunitoItalicWoff2}) format("woff2-variations");}
+      @font-face{font-family:"Slip Serif";font-style:normal;font-weight:400;font-display:swap;src:local("Century Schoolbook"),local("CenturySchoolbook"),local("TeX Gyre Schola"),url(${caslonWoff2}) format("woff2");}
+      @font-face{font-family:"Slip Serif";font-style:italic;font-weight:400;font-display:swap;src:local("Century Schoolbook Italic"),local("CenturySchoolbook-Italic"),local("TeX Gyre Schola Italic"),url(${caslonItalicWoff2}) format("woff2");}
+      @font-face{font-family:"Slip Serif";font-style:normal;font-weight:700;font-display:swap;src:local("Century Schoolbook Bold"),local("CenturySchoolbook-Bold"),local("TeX Gyre Schola Bold"),url(${caslonBoldWoff2}) format("woff2");}
+    `} />
+
+    <script is:inline>
+      // Boot flags before first paint: js / motion / intro. Kept tiny and dependency-free.
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        var reduce = false;
+        try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+        if (!reduce) d.classList.add('motion');
+        var deep = /^#opinion\//.test(location.hash);
+        var seen = false;
+        try { seen = sessionStorage.getItem('ccv-intro') === '1'; } catch (e) {}
+        if (!reduce && !deep && !seen && !d.hasAttribute('data-nointro')) d.classList.add('play-intro');
+        // Safety net: if the motion script never boots, show everything statically.
+        setTimeout(function () { if (!window.__ccvReady) d.classList.remove('motion', 'play-intro'); }, 4000);
+      })();
+    </script>
+  </head>
+  <body class={bodyClass}>
+    <slot />
+  </body>
+</html>
