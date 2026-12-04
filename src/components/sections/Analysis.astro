@@ -1,27 +1,24 @@
 ---
 import Band from '../Band.astro';
-import Placeholder from '../Placeholder.astro';
-import { inline, isPlaceholder } from '../../lib/md';
+import { inline } from '../../lib/md';
 import type { Opinion } from '../../lib/data';
 interface Props { analysis: { data: Record<string, any>; paragraphs: string[] }; opinions: Opinion[] }
 const { analysis, opinions } = Astro.props;
 const spec = analysis.data.spectrum ?? { justices: [] };
-const rows: string[] = analysis.data.matrix?.rows ?? [];
+const matrix = analysis.data.matrix ?? {};
+const rows: string[] = matrix.rows ?? [];
+const cells = (matrix.cells ?? {}) as Record<string, string[]>;
+const verdictRow: number = matrix.verdictRow ?? -1;
+const standardRow: number = matrix.standardRow ?? -1;
+const cell = (slug: string, r: number) => cells[slug]?.[r] ?? '';
 const bySlug = Object.fromEntries(opinions.map((o) => [o.slug, o]));
 const markers = (spec.justices as any[]).map((j) => ({ ...j, o: bySlug[j.slug] })).filter((m) => m.o);
-// Matrix cells: frontmatter may later supply matrix.cells[slug][rowIndex]; until then, placeholders.
-const cells = (analysis.data.matrix?.cells ?? {}) as Record<string, string[]>;
-const cell = (slug: string, r: number) => cells?.[slug]?.[r];
+const firstDissent = opinions.findIndex((o) => o.data.side === 'dissent');
+const stampKind = (v: string) => (/^\s*no\b/i.test(v) ? 'no' : /^\s*yes\b/i.test(v) ? 'yes' : '');
 ---
 <section class="section analysis" id="analysis" data-chapter="Where the Justices Land" aria-labelledby="analysis-h">
   <div class="wrap">
     <Band num="05" id="analysis-h">{analysis.data.section ?? 'Where the Justices Land'}</Band>
-
-    <div class="analysis__intro">
-      {analysis.paragraphs.map((p) => isPlaceholder(p)
-        ? <Placeholder><p set:html={inline(p)} /></Placeholder>
-        : <p class="prose" set:html={inline(p)} />)}
-    </div>
 
     <figure class="spectrum" style="margin-inline:auto" aria-labelledby="spectrum-cap" data-spectrum>
       <figcaption id="spectrum-cap" class="matrix-title">What each justice would require before a forensic phone search</figcaption>
@@ -31,8 +28,8 @@ const cell = (slug: string, r: number) => cells?.[slug]?.[r];
           <path class="draw" data-draw vector-effect="non-scaling-stroke" d="M22 4 L6 15 L22 26" />
           <path class="draw" data-draw vector-effect="non-scaling-stroke" d="M978 4 L994 15 L978 26" />
         </svg>
-        {markers.map((m, i) => (
-          <button type="button" class:list={['marker', m.position < 18 && 'marker--edge-l', m.position > 82 && 'marker--edge-r']}
+        {markers.map((m) => (
+          <button type="button" class="marker"
             style={`--pos:${m.position}%`} data-marker={m.slug} data-side={m.o.data.side} data-pos={m.position}
             aria-describedby={`tip-${m.slug}`}>
             <span class="marker__name">{m.o.short}</span>
@@ -41,7 +38,7 @@ const cell = (slug: string, r: number) => cells?.[slug]?.[r];
             </span>
             <span class="marker__stem" aria-hidden="true"></span>
             <span class="sr-only">{m.o.data.justice}, {m.o.data.side}</span>
-            <span class="marker__tip" role="tooltip" id={`tip-${m.slug}`}>{m.standard}</span>
+            <span class="marker__tip" role="tooltip" id={`tip-${m.slug}`} set:html={inline(cell(m.slug, standardRow))} />
           </button>
         ))}
       </div>
@@ -50,33 +47,60 @@ const cell = (slug: string, r: number) => cells?.[slug]?.[r];
 
     <div class="matrix-wrap">
       <h3 class="matrix-title">The frameworks, side by side</h3>
-      <table class="matrix" data-matrix>
-        <caption>Cells marked “to be written” are drafts the team is still completing.</caption>
-        <thead>
-          <tr>
-            <td class="corner"></td>
-            {opinions.map((o) => <th scope="col" data-col={o.slug} data-side={o.data.side}>{o.data.justice}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, ri) => (
-            <tr>
-              <th scope="row">{r}</th>
-              {opinions.map((o) => {
-                const v = cell(o.slug, ri);
-                return v && !isPlaceholder(v)
-                  ? <td data-col={o.slug} style="font-style:normal;color:var(--ink);border-style:solid" set:html={inline(v)} />
-                  : <td data-col={o.slug}><span class="sr-only">Draft: </span>to be written</td>;
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div class="matrix-frame" data-matrix-frame>
+        <div class="matrix-scroll" data-matrix-scroll>
+          <table class="matrix" data-matrix>
+            <caption class="sr-only">The five frameworks compared across six questions</caption>
+            <colgroup><col class="matrix__rowcol" />{opinions.map(() => <col />)}</colgroup>
+            <thead>
+              <tr>
+                <td class="corner"></td>
+                {opinions.map((o, i) => (
+                  <th scope="col" tabindex="0" data-col={o.slug} data-side={o.data.side} class:list={[i === firstDissent && 'is-divide']}>
+                    <span class="mhead">
+                      <span class:list={['mhead__face', o.pill && 'mhead__face--pill']} aria-hidden="true">
+                        <img src={o.figureWebp} alt="" width={o.figure.width} height={o.figure.height} loading="lazy" decoding="async" style={o.head} />
+                      </span>
+                      <span class="mhead__name">{o.short}</span>
+                      <span class="sr-only">, {o.data.side}</span>
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, ri) => (
+                <tr class:list={[ri === verdictRow && 'matrix__verdict']} data-verdict-row={ri === verdictRow ? '' : undefined}>
+                  <th scope="row">{r}</th>
+                  {opinions.map((o, i) => {
+                    const v = cell(o.slug, ri);
+                    const k = ri === verdictRow ? stampKind(v) : '';
+                    return (
+                      <td data-col={o.slug} data-side={o.data.side} class:list={[i === firstDissent && 'is-divide']}>
+                        {k ? <span class:list={['vstamp', `vstamp--${k}`]} data-vstamp>{v}</span> : <Fragment set:html={inline(v)} />}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
       <div class="matrix-cards">
         {opinions.map((o) => (
           <div class="mcard" data-side={o.data.side}>
-            <h4>{o.data.justice}</h4>
-            <dl>{rows.map((r, ri) => <><dt>{r}</dt><dd>{cell(o.slug, ri) ?? 'to be written'}</dd></>)}</dl>
+            <h4 class="mcard__head">
+              <span class:list={['mhead__face', o.pill && 'mhead__face--pill']} aria-hidden="true">
+                <img src={o.figureWebp} alt="" width={o.figure.width} height={o.figure.height} loading="lazy" decoding="async" style={o.head} />
+              </span>
+              <span>{o.data.justice}</span>
+            </h4>
+            <dl>{rows.map((r, ri) => {
+              const v = cell(o.slug, ri);
+              const k = ri === verdictRow ? stampKind(v) : '';
+              return <div class:list={['mcard__row', k && 'mcard__row--verdict']}><dt>{r}</dt><dd>{k ? <span class:list={['vstamp', `vstamp--${k}`]} data-vstamp>{v}</span> : <Fragment set:html={inline(v)} />}</dd></div>;
+            })}</dl>
           </div>
         ))}
       </div>
