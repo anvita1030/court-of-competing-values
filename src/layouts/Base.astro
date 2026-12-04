@@ -67,8 +67,8 @@ const ogImage = new URL(`${base}/og.png`, Astro.site).href;
         var reduce = false;
         try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
         if (!reduce) d.classList.add('motion');
-        var deep = /^#opinion\//.test(location.hash);
-        // Every visit starts at the top (deep links to an opinion excepted) and, with motion on,
+        var deep = /^#(opinion|policy)\/|^#references$/.test(location.hash);
+        // Every visit starts at the top (deep links to a reader or the references excepted) and, with motion on,
         // opens with the "All rise" intro.
         if (!deep && !d.hasAttribute('data-nointro')) {
           try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}

@@ -1,32 +1,38 @@
 ---
+import { Picture } from 'astro:assets';
 import Band from '../Band.astro';
-import Placeholder from '../Placeholder.astro';
-import { inline, isPlaceholder } from '../../lib/md';
-interface Props { policy: { data: Record<string, any>; paragraphs: string[] } }
+import Bubble from '../Bubble.astro';
+import { inline } from '../../lib/md';
+import type { Policy } from '../../lib/data';
+interface Props { policy: { intro: string[]; section: string; items: Policy[] } }
 const { policy } = Astro.props;
-const recs = (policy.data.recommendations ?? []) as { title: string; actor: string; action: string; feasibility: string }[];
-const anyPh = (r: (typeof recs)[number]) => [r.title, r.actor, r.action, r.feasibility].some(isPlaceholder);
 ---
 <section class="section policy" id="policy" data-chapter="Policy Recommendations" aria-labelledby="policy-h">
   <div class="wrap">
-    <Band num="06" id="policy-h">{policy.data.section ?? 'Policy Recommendations'}</Band>
+    <Band num="06" id="policy-h">{policy.section}</Band>
     <div class="policy__intro">
-      {policy.paragraphs.map((p) => isPlaceholder(p)
-        ? <Placeholder><p set:html={inline(p)} /></Placeholder>
-        : <p class="prose" set:html={inline(p)} />)}
+      {policy.intro.map((p) => <p class="prose" set:html={inline(p)} />)}
     </div>
-    <ol class="recs" data-recs>
-      {recs.map((r, i) => (
-        <li class:list={['panel', anyPh(r) && 'rec']} data-rec style="overflow:visible">
-          {anyPh(r) && <span class="ph__tag">Draft — to be written</span>}
-          <h3 class="panel__band" style="border-radius:var(--r-panel) var(--r-panel) 0 0"><span class="rec__num hand" aria-hidden="true">{i + 1}</span><span>{r.title}</span></h3>
-          <div class="panel__body">
-            <dl>
-              <div><dt>Actor</dt><dd>{r.actor}</dd></div>
-              <div><dt>Action</dt><dd>{r.action}</dd></div>
+    <ol class="prows">
+      {policy.items.map((r, i) => (
+        <li class:list={['prow', i % 2 === 1 && 'prow--flip']} data-prow aria-labelledby={`rec-${r.slug}`}>
+          <figure class="prow__comic" data-prow-comic>
+            <Picture src={r.image} alt={r.alt} widths={[600, 1000, 1600]}
+              sizes="(max-width: 899px) 92vw, (max-width: 1300px) 54vw, 700px"
+              formats={['avif']} fallbackFormat="webp" loading="lazy" decoding="async" />
+          </figure>
+          <div class="prow__text" data-prow-text>
+            <span class="prow__num" aria-hidden="true">{r.number}</span>
+            <h3 class="prow__title" id={`rec-${r.slug}`}><span aria-hidden="true">{r.short}</span><span class="sr-only">{r.title}</span></h3>
+            <dl class="prow__facts">
+              <div><dt>Who</dt><dd>{r.who}</dd></div>
+              <div><dt>What</dt><dd>{r.what}</dd></div>
+              <div><dt>Feasible because</dt><dd>{r.feasible}</dd></div>
             </dl>
+            <Bubble class="prow__cta" href={`#policy/${r.slug}`} data-open={r.slug} data-kind="policy">
+              Read the full recommendation <span class="arrow" aria-hidden="true">→</span><span class="sr-only">: {r.short}</span>
+            </Bubble>
           </div>
-          <p class="panel__caption" style="margin:0;border-radius:0 0 var(--r-panel) var(--r-panel)"><b>Feasibility</b><span>{r.feasibility}</span></p>
         </li>
       ))}
     </ol>

@@ -1,8 +1,11 @@
 ---
-import type { Opinion } from '../../lib/data';
+import { Picture } from 'astro:assets';
+import type { Opinion, Policy } from '../../lib/data';
 import { inline } from '../../lib/md';
-interface Props { opinions: Opinion[] }
-const { opinions } = Astro.props;
+interface Props { opinions: Opinion[]; policies: Policy[] }
+const { opinions, policies } = Astro.props;
+/** Small caps for the leading all-caps words of a byline ("JUSTICE ANAJA delivered…"). */
+const byline = (b: string) => { const m = b.match(/^([A-Z][A-Z\-]*(?:\s+[A-Z][A-Z\-]*)*)(.*)$/s); return m ? { sc: m[1], rest: m[2] } : null; };
 const icon = {
   prev: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 L6.5 10 L12.5 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   next: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 L13.5 10 L7.5 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -18,7 +21,7 @@ const icon = {
   <div class="reader__sheet" data-sheet>
     <header class="reader__bar">
       <div class="reader__who">
-        <span class="reader__thumb" aria-hidden="true" data-reader-thumb><img alt="" data-reader-thumb-img /></span>
+        <span class="reader__thumb" aria-hidden="true" data-reader-thumb><img alt="" data-reader-thumb-img /><span class="reader__num" data-reader-num></span></span>
         <div style="min-width:0">
           <h2 class="reader__title" id="reader-title" tabindex="-1" data-reader-title>Opinion</h2>
           <span class="reader__fw" data-reader-fw></span>
@@ -37,7 +40,7 @@ const icon = {
           <button type="button" class="rbtn" data-copy><Fragment set:html={icon.link} /><span class="rbtn__label">Copy link</span></button>
           <span class="copied" role="status" data-copied></span>
         </div>
-        <button type="button" class="rbtn rbtn--close" data-close aria-label="Close opinion"><Fragment set:html={icon.close} /></button>
+        <button type="button" class="rbtn rbtn--close" data-close aria-label="Close reader"><Fragment set:html={icon.close} /></button>
       </div>
       <div class="reader__progress" data-reader-progress></div>
     </header>
@@ -46,9 +49,12 @@ const icon = {
 </dialog>
 
 {opinions.map((o, i) => (
-  <template id={`tpl-${o.slug}`} data-justice={o.data.justice} data-framework={o.data.framework} data-side={o.data.side}
+  <template id={`tpl-opinion-${o.slug}`} data-kind="opinion" data-slug={o.slug} data-title={o.data.justice} data-sub={o.data.framework} data-side={o.data.side}
     data-figure={o.figureWebp} data-head={o.head} data-index={i}
-    data-sections={JSON.stringify(o.sections.map((s) => ({ key: s.key, roman: s.roman, title: s.title })))}>
+    data-sections={JSON.stringify([
+      ...o.sections.map((s) => ({ key: s.key, roman: s.roman, title: s.title })),
+      ...(o.response ? [{ key: 'response', roman: '', title: 'The Majority Responds' }] : []),
+    ])}>
     <article class="slip" lang="en">
       <header class="slip__head">
         <p class="slip__court">Supreme Court of the United States</p>
@@ -57,7 +63,7 @@ const icon = {
         <p class="slip__writ">On Writ of Certiorari</p>
         <hr class="slip__rule" />
       </header>
-      <p class="slip__byline">{(() => { const m = o.data.byline.match(/^([A-Z][A-Z\-]*(?:\s+[A-Z][A-Z\-]*)*)(.*)$/s); return m ? <><span class="sc">{m[1]}</span>{m[2]}</> : o.data.byline; })()}</p>
+      <p class="slip__byline">{(() => { const m = byline(o.data.byline); return m ? <><span class="sc">{m.sc}</span>{m.rest}</> : o.data.byline; })()}</p>
       {o.data.side === 'majority' && o.data.holding && <p class="slip__holding">{o.data.holding}</p>}
       {o.preamble.map((p) => <p set:html={inline(p)} />)}
       {o.sections.map((s) => (
@@ -67,10 +73,43 @@ const icon = {
         </>
       ))}
       <p class="slip__fleuron" aria-hidden="true">✦ ✦ ✦</p>
+      {o.response && (
+        <section class="slip__response" aria-labelledby={`op-${o.slug}-response`}>
+          <h2 id={`op-${o.slug}-response`} data-sec="response"><span class="roman">The Majority Responds</span>{' '}<span class="t">{o.response.title}</span></h2>
+          <p class="slip__byline">{(() => { const m = o.response.byline.match(/^(The Majority)(.*)$/s); return m ? <><span class="sc">{m[1]}</span>{m[2]}</> : o.response.byline; })()}</p>
+          {o.response.paragraphs.map((p) => <p set:html={inline(p)} />)}
+          <p class="slip__fleuron" aria-hidden="true">✦ ✦ ✦</p>
+        </section>
+      )}
       <nav class="slip__end" aria-label="More opinions">
         <button type="button" class="bubble bubble--home" data-home data-home-at="first" hidden>↩ Back to the main page</button>
         <button type="button" class="bubble" data-prev>← Previous opinion</button>
         <button type="button" class="bubble bubble--right" data-next>Next opinion →</button>
+        <button type="button" class="bubble bubble--home" data-home data-home-at="last" hidden>Back to the main page ↩</button>
+      </nav>
+    </article>
+  </template>
+))}
+
+{policies.map((p, i) => (
+  <template id={`tpl-policy-${p.slug}`} data-kind="policy" data-slug={p.slug} data-title={p.short}
+    data-sub={`Policy Recommendation ${p.number} of ${policies.length}`} data-number={p.number} data-index={i} data-sections="[]">
+    <article class="slip slip--policy" lang="en">
+      <header class="slip__head">
+        <p class="slip__court">Policy Recommendation</p>
+        <hr class="slip__rule" />
+        <p class="slip__writ">No. {p.number} of {policies.length}</p>
+      </header>
+      <h3 class="slip__ptitle">{p.title}</h3>
+      <figure class="slip__comic">
+        <Picture src={p.image} alt={p.alt} widths={[600, 1000, 1600]} sizes="(max-width: 760px) 92vw, 680px" formats={['avif']} fallbackFormat="webp" loading="lazy" decoding="async" />
+      </figure>
+      {p.paragraphs.map((para) => <p set:html={inline(para)} />)}
+      <p class="slip__fleuron" aria-hidden="true">✦ ✦ ✦</p>
+      <nav class="slip__end" aria-label="More recommendations">
+        <button type="button" class="bubble bubble--home" data-home data-home-at="first" hidden>↩ Back to the main page</button>
+        <button type="button" class="bubble" data-prev>← Previous recommendation</button>
+        <button type="button" class="bubble bubble--right" data-next>Next recommendation →</button>
         <button type="button" class="bubble bubble--home" data-home data-home-at="last" hidden>Back to the main page ↩</button>
       </nav>
     </article>

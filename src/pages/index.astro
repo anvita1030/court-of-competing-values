@@ -10,14 +10,15 @@ import Analysis from '../components/sections/Analysis.astro';
 import Policy from '../components/sections/Policy.astro';
 import Close from '../components/sections/Close.astro';
 import Reader from '../components/sections/Reader.astro';
-import { loadOpinions, page } from '../lib/data';
+import { loadOpinions, loadPolicies, page } from '../lib/data';
 
 const site = await page('site');
 const problem = await page('problem-statement');
 const background = await page('case-background');
 const footnote = await page('case-footnote');
 const analysis = await page('comparative-analysis');
-const policy = await page('policy-recommendations');
+const policy = await loadPolicies();
+const references = await page('references');
 const opinions = await loadOpinions();
 const QUESTION = 'What will the Supreme Court decide?';
 ---
@@ -36,9 +37,9 @@ const QUESTION = 'What will the Supreme Court decide?';
       <Analysis analysis={analysis} opinions={opinions} />
       <Policy policy={policy} />
     </main>
-    <Close site={site} opinions={opinions} />
+    <Close site={site} opinions={opinions} references={references} />
   </div>
-  <Reader opinions={opinions} />
+  <Reader opinions={opinions} policies={policy.items} />
   <script>
     import '../scripts/main';
   </script>

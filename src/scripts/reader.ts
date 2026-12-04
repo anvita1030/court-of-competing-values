@@ -1,11 +1,16 @@
 import { app, gsap, $, $$, EASE, scrollToEl } from './app';
 
-const ORDER = ['anaja', 'kodakandla', 'sudarsanam', 'bentham-mill', 'macintyre-hobbes'];
-const HASH = /^#opinion\/([a-z-]+)(?:\/([a-z0-9-]+))?$/;
+type Kind = 'opinion' | 'policy';
+const HASH = /^#(opinion|policy)\/([a-z-]+)(?:\/([a-z0-9-]+))?$/;
+/** Documents of one kind, in reading order, from the build-time templates. */
+const orderOf = (kind: Kind) =>
+  $$<HTMLTemplateElement>(`template[data-kind="${kind}"]`).map((t) => t.dataset.slug!);
 
 export const parseHash = (h = location.hash) => {
   const m = h.match(HASH);
-  return m && ORDER.includes(m[1]) ? { slug: m[1], sec: m[2] ?? null } : null;
+  if (!m) return null;
+  const kind = m[1] as Kind;
+  return orderOf(kind).includes(m[2]) ? { kind, slug: m[2], sec: m[3] ?? null } : null;
 };
 
 export function initReader() {
@@ -17,6 +22,7 @@ export function initReader() {
   const fw = $('[data-reader-fw]', dialog)!;
   const thumb = $('[data-reader-thumb]', dialog)!;
   const thumbImg = $<HTMLImageElement>('[data-reader-thumb-img]', dialog)!;
+  const thumbNum = $('[data-reader-num]', dialog)!;
   const progress = $('[data-reader-progress]', dialog)!;
   const tocBtn = $<HTMLButtonElement>('[data-toc-btn]', dialog)!;
   const tocList = $('[data-toc-list]', dialog)!;
@@ -26,27 +32,43 @@ export function initReader() {
   const scrim = $('[data-scrim]', dialog)!;
   const html = document.documentElement;
 
+  let kind: Kind = 'opinion';
   let current: string | null = null;
   let opener: HTMLElement | null = null;
   let closing = false;
+  const ORDERS: Record<Kind, string[]> = { opinion: orderOf('opinion'), policy: orderOf('policy') };
+  const NOUN: Record<Kind, string> = { opinion: 'opinion', policy: 'recommendation' };
 
-  const tpl = (slug: string) => document.getElementById(`tpl-${slug}`) as HTMLTemplateElement | null;
-  const cardLink = (slug: string) => $<HTMLElement>(`[data-open="${slug}"]`);
-  const hashFor = (slug: string, sec?: string | null) => `#opinion/${slug}${sec ? `/${sec}` : ''}`;
+  const tpl = (k: Kind, slug: string) => document.getElementById(`tpl-${k}-${slug}`) as HTMLTemplateElement | null;
+  const cardLink = (k: Kind, slug: string, sec?: string | null) =>
+    (sec === 'response' && $<HTMLElement>(`[data-open="${slug}"][data-sec="response"]`)) ||
+    $<HTMLElement>(`[data-open="${slug}"]${k === 'policy' ? '[data-kind="policy"]' : ':not([data-kind="policy"])'}`);
+  const hashFor = (k: Kind, slug: string, sec?: string | null) => `#${k}/${slug}${sec ? `/${sec}` : ''}`;
   const urlFor = (hash: string) => `${location.pathname}${location.search}${hash}`;
 
   // ---------- content ----------
-  function fill(slug: string) {
-    const t = tpl(slug)!;
+  function fill(k: Kind, slug: string) {
+    const t = tpl(k, slug)!;
+    kind = k;
     current = slug;
     scroller.replaceChildren(t.content.cloneNode(true));
     scroller.scrollTo({ top: 0, behavior: 'instant' });
-    title.textContent = t.dataset.justice ?? '';
-    fw.textContent = t.dataset.framework ?? '';
-    thumb.dataset.side = t.dataset.side ?? '';
-    thumbImg.src = t.dataset.figure ?? '';
-    thumbImg.setAttribute('style', t.dataset.head ?? '');
-    dialog.setAttribute('aria-label', `${t.dataset.justice} — opinion`);
+    title.textContent = t.dataset.title ?? '';
+    fw.textContent = t.dataset.sub ?? '';
+    thumb.dataset.side = k === 'policy' ? 'policy' : t.dataset.side ?? '';
+    if (k === 'policy') {
+      thumbImg.hidden = true;
+      thumbNum.textContent = t.dataset.number ?? '';
+    } else {
+      thumbImg.hidden = false;
+      thumbNum.textContent = '';
+      thumbImg.src = t.dataset.figure ?? '';
+      thumbImg.setAttribute('style', t.dataset.head ?? '');
+    }
+    dialog.setAttribute('aria-label', k === 'policy' ? `${t.dataset.sub}: ${t.dataset.title}` : `${t.dataset.title} — opinion`);
+    $<HTMLButtonElement>('.reader__tools [data-prev]', dialog)!.setAttribute('aria-label', `Previous ${NOUN[k]}`);
+    $<HTMLButtonElement>('.reader__tools [data-next]', dialog)!.setAttribute('aria-label', `Next ${NOUN[k]}`);
+    const ORDER = ORDERS[k];
     const i = ORDER.indexOf(slug);
     // At either end, the missing direction becomes a smaller "back to the main page" button.
     const first = i === 0, last = i === ORDER.length - 1;
@@ -56,7 +78,7 @@ export function initReader() {
     const sections = JSON.parse(t.dataset.sections ?? '[]') as { key: string; roman: string; title: string }[];
     tocWrap.hidden = sections.length === 0;
     tocList.innerHTML = sections
-      .map((s) => `<li><a href="${hashFor(slug, s.key)}" data-sec="${s.key}"><b>${s.roman}.</b> ${s.title}</a></li>`)
+      .map((s) => `<li><a href="${hashFor(k, slug, s.key)}" data-sec="${s.key}">${s.roman ? `<b>${s.roman}.</b> ` : ''}${s.title}</a></li>`)
       .join('');
     setToc(false);
     updateProgress();
@@ -87,7 +109,7 @@ export function initReader() {
     document.fonts?.load('400 1em "Slip Serif"');
     document.fonts?.load('700 1em "Slip Serif"');
     document.fonts?.load('italic 400 1em "Slip Serif"');
-    const t = tpl(ORDER[0]);
+    const t = tpl('opinion', ORDERS.opinion[0]);
     if (!t) return;
     const probe = document.createElement('div');
     probe.setAttribute('aria-hidden', 'true');
@@ -105,14 +127,14 @@ export function initReader() {
 
   // ---------- open / close ----------
 
-  function open(slug: string, opts: { sec?: string | null; from?: HTMLElement | null; push?: boolean } = {}) {
-    if (!tpl(slug)) return;
+  function open(k: Kind, slug: string, opts: { sec?: string | null; from?: HTMLElement | null; push?: boolean } = {}) {
+    if (!tpl(k, slug)) return;
     const wasOpen = dialog!.open;
-    fill(slug);
-    if (opts.push) history.pushState({ ccvReader: slug }, '', urlFor(hashFor(slug, opts.sec)));
+    fill(k, slug);
+    if (opts.push) history.pushState({ ccvReader: `${k}/${slug}` }, '', urlFor(hashFor(k, slug, opts.sec)));
     if (wasOpen) { if (opts.sec) jumpTo(opts.sec, false); return; }
 
-    opener = opts.from ?? cardLink(slug);
+    opener = opts.from ?? cardLink(k, slug, opts.sec);
     app.lenis?.stop();
     html.classList.add('reader-open');
     dialog!.showModal();
@@ -154,7 +176,7 @@ export function initReader() {
 
   /** The clicked card's rect expressed as a transform of the full-viewport ghost. */
   function cardRect() {
-    const card = opener?.closest('.jcard') as HTMLElement | null;
+    const card = opener?.closest('.jcard, .response, .prow') as HTMLElement | null;
     const r = card?.getBoundingClientRect();
     const vw = window.innerWidth, vh = window.innerHeight;
     if (!r || r.bottom <= 0 || r.top >= vh) return null;
@@ -198,14 +220,15 @@ export function initReader() {
 
   function step(delta: number) {
     if (!current) return;
+    const ORDER = ORDERS[kind];
     const next = ORDER[ORDER.indexOf(current) + delta];
     if (!next) return;
-    history.replaceState(history.state?.ccvReader ? { ccvReader: next } : null, '', urlFor(hashFor(next)));
+    history.replaceState(history.state?.ccvReader ? { ccvReader: `${kind}/${next}` } : null, '', urlFor(hashFor(kind, next)));
     const art = scroller.firstElementChild;
     gsap.to(art, {
       opacity: 0, x: -24 * delta, duration: app.reduce ? 0 : 0.18, ease: EASE.in,
       onComplete: () => {
-        fill(next);
+        fill(kind, next);
         gsap.fromTo(scroller.firstElementChild, { opacity: 0, x: 24 * delta }, { opacity: 1, x: 0, duration: app.reduce ? 0 : 0.35, ease: EASE.out, clearProps: 'all' });
         title.focus({ preventScroll: true });
       },
@@ -223,7 +246,7 @@ export function initReader() {
     if (!a || !current) return;
     e.preventDefault();
     setToc(false);
-    history.replaceState(history.state, '', urlFor(hashFor(current, a.dataset.sec)));
+    history.replaceState(history.state, '', urlFor(hashFor(kind, current, a.dataset.sec)));
     jumpTo(a.dataset.sec!);
   });
   dialog.addEventListener('click', (e) => {
@@ -234,7 +257,7 @@ export function initReader() {
   let copiedTimer = 0;
   $('[data-copy]', dialog)!.addEventListener('click', async () => {
     if (!current) return;
-    const url = `${location.origin}${app.base}/${hashFor(current)}`;
+    const url = `${location.origin}${app.base}/${hashFor(kind, current)}`;
     let ok = false;
     try { await navigator.clipboard.writeText(url); ok = true; } catch {
       const ta = document.createElement('textarea');
@@ -263,12 +286,12 @@ export function initReader() {
     const a = (e.target as Element).closest<HTMLElement>('[data-open]');
     if (!a) return;
     e.preventDefault();
-    open(a.dataset.open!, { from: a, push: true });
+    open(a.dataset.kind === 'policy' ? 'policy' : 'opinion', a.dataset.open!, { from: a, push: true, sec: a.dataset.sec ?? null });
   });
 
   window.addEventListener('popstate', () => {
     const r = parseHash();
-    if (r) open(r.slug, { sec: r.sec });
+    if (r) open(r.kind, r.slug, { sec: r.sec });
     else finishClose();
   });
 
@@ -277,10 +300,13 @@ export function initReader() {
     openFromLoad() {
       const r = parseHash();
       if (!r) return;
-      const side = ORDER.indexOf(r.slug) < 3 ? '#majority' : '#dissent';
-      const sec = $(side);
-      if (sec) scrollToEl(sec, { immediate: true, offset: -40 });
-      open(r.slug, { sec: r.sec, from: cardLink(r.slug) });
+      const from = cardLink(r.kind, r.slug, r.sec);
+      // Land the page underneath on the card the reader belongs to.
+      const under = r.kind === 'policy' ? from?.closest('.prow') ?? $('#policy')
+        : r.sec === 'response' ? from?.closest('.response') ?? $('#dissent')
+        : $(ORDERS.opinion.indexOf(r.slug) < 3 ? '#majority' : '#dissent');
+      if (under) scrollToEl(under, { immediate: true, offset: -40 });
+      open(r.kind, r.slug, { sec: r.sec, from });
     },
   };
 }

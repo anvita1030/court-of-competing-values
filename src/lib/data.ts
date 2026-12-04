@@ -7,6 +7,7 @@ export const ORDER = ['anaja', 'kodakandla', 'sudarsanam', 'bentham-mill', 'maci
 export type Slug = (typeof ORDER)[number];
 
 const justiceImages = import.meta.glob<{ default: ImageMetadata }>('../assets/justices/*.png', { eager: true });
+const policyImages = import.meta.glob<{ default: ImageMetadata }>('../assets/policy/*.png', { eager: true });
 const comicImages = import.meta.glob<{ default: ImageMetadata }>('../assets/comic/panel-*.png', { eager: true });
 
 const img = (name: string) => {
@@ -53,10 +54,19 @@ export interface Opinion {
   short: string;
   /** optimized WebP of the figure for head crops (markers, reader header) */
   figureWebp: string;
+  /** The majority's response, for dissents that have one. */
+  response?: Response;
+}
+
+export interface Response {
+  title: string;
+  byline: string;
+  paragraphs: string[];
 }
 
 export async function loadOpinions(): Promise<Opinion[]> {
   const entries = await getCollection('opinions');
+  const responses = await getCollection('responses');
   return Promise.all(ORDER.map(async (slug) => {
     const e = entries.find((x) => x.data.slug === slug || x.id === slug);
     if (!e) throw new Error(`Missing opinion ${slug}`);
@@ -74,6 +84,12 @@ export async function loadOpinions(): Promise<Opinion[]> {
       pill: !!HEADS[slug].pill,
       short: e.data.justice.replace(/^Justice\s+/, ''),
       figureWebp: (await getImage({ src: figure, format: 'webp', quality: 82 })).src,
+      response: (() => {
+        const r = responses.find((x) => (x.data as any).respondsTo === slug);
+        if (!r) return undefined;
+        const d = r.data as Record<string, string>;
+        return { title: d.title, byline: d.byline, paragraphs: paragraphs(r.body ?? '') };
+      })(),
     };
   }));
 }
@@ -82,6 +98,33 @@ export async function page(id: string) {
   const e = await getEntry('pages', id);
   if (!e) throw new Error(`Missing content/${id}.md`);
   return { data: e.data as Record<string, any>, body: e.body ?? '', paragraphs: paragraphs(e.body ?? '') };
+}
+
+export interface Policy {
+  slug: string;
+  number: number;
+  title: string;
+  short: string;
+  alt: string;
+  who: string;
+  what: string;
+  feasible: string;
+  image: ImageMetadata;
+  paragraphs: string[];
+}
+
+/** The recommendations in their final order, each joined with its full text. */
+export async function loadPolicies(): Promise<{ intro: string[]; section: string; items: Policy[] }> {
+  const summary = await page('policy-recommendations');
+  const full = await getCollection('policy');
+  const items = ((summary.data.recommendations ?? []) as Record<string, any>[]).map((r) => {
+    const doc = full.find((x) => (x.data as any).slug === r.slug);
+    if (!doc) throw new Error(`Missing content/policy/*-${r.slug}.md`);
+    const image = policyImages[`../assets/policy/${r.image}`]?.default;
+    if (!image) throw new Error(`Missing assets/policy/${r.image}`);
+    return { ...r, image, paragraphs: paragraphs(doc.body ?? '') } as Policy;
+  });
+  return { intro: summary.paragraphs, section: summary.data.section ?? 'Policy Recommendations', items };
 }
 
 export function comicPanels(): ImageMetadata[] {
