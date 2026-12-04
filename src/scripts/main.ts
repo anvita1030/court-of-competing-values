@@ -6,7 +6,7 @@ import { heroEntrance, heroScroll } from './hero';
 import { initProblem } from './problem';
 import { initComic } from './comic';
 import { initVote } from './vote';
-import { initBands, initCards, initChrome, initClose, initDraw, initPolicy, initSpectrum } from './sections';
+import { initBands, initCards, initChrome, initClose, initDraw, initMatrix, initPolicy, initResponses, initSpectrum, initTableScroll } from './sections';
 import { initReader, parseHash } from './reader';
 
 declare global { interface Window { __ccvReady?: boolean } }
@@ -28,10 +28,11 @@ document.addEventListener('click', (e) => {
   const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
   if (!a || a.hasAttribute('data-open')) return;
   const id = a.getAttribute('href')!.slice(1);
-  if (!id || id.startsWith('opinion/')) return;
+  if (!id || id.startsWith('opinion/') || id.startsWith('policy/')) return;
   const target = id === 'top' ? document.body : document.getElementById(id);
   if (!target) return;
   e.preventDefault();
+  if (target instanceof HTMLDetailsElement) openDetails(target);
   const override = app.anchorOverrides.get(id)?.();
   if (id === 'top') scrollToY(0, { duration: 1.6 });
   else if (override != null) scrollToY(override, { duration: 1.4 });
@@ -41,6 +42,19 @@ document.addEventListener('click', (e) => {
     if (!focusEl.hasAttribute('tabindex')) focusEl.setAttribute('tabindex', '-1');
     focusEl.focus({ preventScroll: true });
   }
+});
+
+/** Open a collapsed <details> (the references) and let pinned positions re-measure. */
+function openDetails(d: HTMLDetailsElement) {
+  if (d.open) return;
+  d.open = true;
+  app.lenis?.resize(); // the page just grew: let smooth scrolling reach the new bottom
+  ScrollTrigger.refresh();
+}
+const refs = $<HTMLDetailsElement>('[data-refs]');
+refs?.addEventListener('toggle', () => { app.lenis?.resize(); ScrollTrigger.refresh(); });
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#references' && refs) { openDetails(refs); scrollToEl(refs); }
 });
 
 // Build sections in scroll order.
@@ -54,9 +68,12 @@ if (!app.reduce) {
   initBands();
   initCards();
   initDraw();
-  initPolicy();
+  initResponses();
+  initMatrix();
   initClose();
 }
+initPolicy();
+initTableScroll();
 initChrome();
 initProblem().then(() => ScrollTrigger.refresh());
 const reader = initReader();
@@ -65,6 +82,14 @@ if (parseHash()) {
   document.documentElement.classList.remove('play-intro');
   if (!app.reduce) heroEntrance();
   requestAnimationFrame(() => { ScrollTrigger.refresh(); reader.openFromLoad(); });
+} else if (location.hash === '#references' && refs) {
+  document.documentElement.classList.remove('play-intro');
+  if (!app.reduce) heroEntrance();
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  openDetails(refs);
+  const land = () => { ScrollTrigger.refresh(); scrollToEl(refs, { immediate: true }); };
+  requestAnimationFrame(land);
+  window.addEventListener('load', () => requestAnimationFrame(land), { once: true });
 } else if (!app.reduce) {
   playIntro(heroEntrance);
 }

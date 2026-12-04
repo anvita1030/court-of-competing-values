@@ -23,8 +23,19 @@ export function paragraphs(body: string): string[] {
     .filter(Boolean);
 }
 
-export const isPlaceholder = (s: string | undefined | null) =>
-  !!s && (/\[PLACEHOLDER/i.test(s) || /^\[.*\]$/.test(s.trim()));
+/** `- item` lines of a Markdown list, verbatim. */
+export function listItems(body: string): string[] {
+  return stripComments(body)
+    .split('\n')
+    .filter((l) => /^\s*[-*]\s+/.test(l))
+    .map((l) => l.replace(/^\s*[-*]\s+/, '').trim());
+}
+
+/** Inline Markdown plus `<https://…>` autolinks, which open in a new tab. */
+export function inlineLinks(src: string): string {
+  return inline(src).replace(/&lt;(https?:\/\/[^\s&]+(?:&amp;[^\s&]+)*)&gt;/g,
+    (_m, url) => `<a href="${url}" target="_blank" rel="noopener">${url}</a>`);
+}
 
 export interface Section {
   /** "i", "ii", … used for deep links (#opinion/anaja/ii) */

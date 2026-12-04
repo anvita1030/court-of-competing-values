@@ -3,10 +3,11 @@ import { Picture } from 'astro:assets';
 import bench from '../../assets/justices/anaja-bench.png';
 import Gavel from '../Gavel.astro';
 import Bubble from '../Bubble.astro';
-import { inline } from '../../lib/md';
+import { inline, inlineLinks, listItems } from '../../lib/md';
 import type { Opinion } from '../../lib/data';
-interface Props { site: { data: Record<string, any>; paragraphs: string[] }; opinions: Opinion[] }
-const { site, opinions } = Astro.props;
+interface Props { site: { data: Record<string, any>; paragraphs: string[] }; opinions: Opinion[]; references: { data: Record<string, any>; body: string } }
+const { site, opinions, references } = Astro.props;
+const refs = listItems(references.body);
 // Stubby legs under each figure: pairs (MacIntyre-Hobbes) get two sets.
 const legs = (cx: number) => `<g data-leg="l"><path d="M${cx - 4} 0 L${cx - 4} 15" /><path d="M${cx - 4} 15 l-5 0" /></g><g data-leg="r"><path d="M${cx + 4} 0 L${cx + 4} 15" /><path d="M${cx + 4} 15 l5 0" /></g>`;
 ---
@@ -21,8 +22,19 @@ const legs = (cx: number) => `<g data-leg="l"><path d="M${cx - 4} 0 L${cx - 4} 1
     <div class="credits">
       <p class="credits__names">{site.data.authors.map((a: string) => <span>{a}</span>)}</p>
       <p>{site.data.course} · Duke University</p>
-      <p>The fact pattern comes from the NYU Moot Court Invitational, used with permission. <a href="#case-note" data-note-link>Read the note</a>.</p>
+      <p>The fact pattern comes from the NYU Moot Court Invitational, used with permission. <a href="#case-note" data-note-link>Read the note</a> · <a href="#references" data-refs-link>References</a>.</p>
     </div>
+    {refs.length > 0 && (
+      <details class="refs" id="references" data-refs>
+        <summary class="refs__toggle">
+          <span>{references.data.section ?? 'References'} ({refs.length})</span>
+          <svg class="refs__chev" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 8 L10 12.5 L14 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </summary>
+        <ul class="refs__list">
+          {refs.map((r) => <li set:html={inlineLinks(r)} />)}
+        </ul>
+      </details>
+    )}
     <Bubble class="close__top" href="#top" data-top>Back to top <span aria-hidden="true">↑</span></Bubble>
   </div>
   <div class="close__stage" aria-hidden="true">
