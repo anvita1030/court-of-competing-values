@@ -8,6 +8,10 @@ interface Props { opinions: Opinion[] }
 const { opinions } = Astro.props;
 const majority = opinions.filter((o) => o.data.side === 'majority');
 const dissent = opinions.filter((o) => o.data.side === 'dissent');
+// Response bubble outline (0–100 box, stretched to fit) and its upward tail.
+const BUBBLE = 'M7 0.5 C 30 -0.2, 62 1.1, 93 0.4 Q 99 0.4 99 7 C 99.6 36, 98.5 64, 99.1 93 Q 99 99.2 92 99.2 C 64 99.8, 36 98.6, 8 99.1 Q 1 99.2 1 93 C 0.4 64, 1.6 36, 1 7 Q 1 0.6 7 0.5 Z';
+const TAIL = 'M3 28 C 9 19, 11 10, 7 1.5 C 15 6, 24 15, 32 28 Z';
+const TAIL_LINE = 'M4.6 23 C 9.5 17, 11 10, 7 1.5 C 15 6, 23 14, 28.6 23';
 ---
 <section class="section majority" id="majority" data-chapter="The Majority" aria-labelledby="majority-h">
   <div class="wrap">
@@ -46,6 +50,7 @@ const dissent = opinions.filter((o) => o.data.side === 'dissent');
     <Band num="04" id="dissent-h" variant="bench">The Dissent — {dissent.length} Justices</Band>
     <div class="cards cards--2" data-cards>
       {dissent.map((o) => (
+        <div class="dcol">
         <article class="jcard jcard--dissent" data-card={o.slug} aria-labelledby={`card-${o.slug}`}>
           <div class="jcard__art" aria-hidden="true">
             <div class="jcard__figure"><Picture src={o.figure} alt="" widths={[390, 772]} sizes="(max-width: 760px) 84vw, 500px" formats={['avif']} fallbackFormat="webp" loading="lazy" /></div>
@@ -60,6 +65,37 @@ const dissent = opinions.filter((o) => o.data.side === 'dissent');
             </Bubble>
           </div>
         </article>
+        {o.response && (
+          <aside class="response" data-response aria-labelledby={`resp-${o.slug}`}>
+            <svg class="response__shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path class="response__fill" d={BUBBLE} />
+              <path class="response__line" vector-effect="non-scaling-stroke" data-response-line d={BUBBLE} />
+            </svg>
+            <svg class="response__tail" viewBox="0 0 34 26" aria-hidden="true" focusable="false">
+              <path class="response__fill" d={TAIL} />
+              <path class="response__line" data-response-line d={TAIL_LINE} />
+            </svg>
+            <div class="response__inner">
+              <div class="response__head">
+                <span class="response__faces" aria-hidden="true">
+                  {majority.map((m) => (
+                    <span class:list={['rface', m.pill && 'rface--pill']} data-response-face>
+                      <img src={m.figureWebp} alt="" width={m.figure.width} height={m.figure.height} loading="lazy" decoding="async" style={m.head} />
+                    </span>
+                  ))}
+                </span>
+                <h4 class="response__label" id={`resp-${o.slug}`}>The Majority Responds<span class="sr-only"> to {o.data.justice}</span></h4>
+              </div>
+              <div class="response__text" data-response-text>
+                <p set:html={inline(o.response.paragraphs[0] ?? '')} />
+                <Bubble class="response__cta" href={`#opinion/${o.slug}/response`} data-open={o.slug} data-sec="response">
+                  Read the full response <span class="arrow" aria-hidden="true">→</span><span class="sr-only"> to {o.data.justice}</span>
+                </Bubble>
+              </div>
+            </div>
+          </aside>
+        )}
+        </div>
       ))}
     </div>
   </div>
