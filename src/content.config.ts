@@ -22,4 +22,16 @@ const opinions = defineCollection({
   }).passthrough(),
 });
 
-export const collections = { pages, opinions };
+// Full text of each policy recommendation (summary fields live in policy-recommendations.md).
+const policy = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/policy' }),
+  schema: z.object({}).passthrough(),
+});
+
+// The majority's response to each dissent.
+const responses = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/responses' }),
+  schema: z.object({}).passthrough(),
+});
+
+export const collections = { pages, opinions, policy, responses };
