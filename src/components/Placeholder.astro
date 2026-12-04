@@ -1,9 +1,0 @@
----
-// A clearly unfinished block: dashed outline, muted, "Draft" tag. Never mistaken for copy.
-interface Props { tag?: string; class?: string }
-const { tag = 'Draft — to be written', class: cls = '' } = Astro.props;
----
-<div class:list={['ph', cls]} data-placeholder>
-  <span class="ph__tag">{tag}</span>
-  <slot />
-</div>

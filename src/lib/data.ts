@@ -23,7 +23,7 @@ const HEADS: Record<Slug, { cx: number; cy: number; w: number; pill?: boolean }>
   anaja: { cx: 0.465, cy: 0.27, w: 0.19 },
   kodakandla: { cx: 0.525, cy: 0.22, w: 0.175 },
   sudarsanam: { cx: 0.5, cy: 0.2, w: 0.14 },
-  'bentham-mill': { cx: 0.47, cy: 0.23, w: 0.2 },
+  'bentham-mill': { cx: 0.485, cy: 0.255, w: 0.8, pill: true },
   'macintyre-hobbes': { cx: 0.485, cy: 0.27, w: 0.74, pill: true },
 };
 
