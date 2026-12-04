@@ -29,7 +29,7 @@ export function initBands() {
 /** Justice cards stagger in. */
 export function initCards() {
   $$('[data-cards]').forEach((grid) => {
-    gsap.from(grid.children, {
+    gsap.from($$('.jcard', grid), {
       y: 48, opacity: 0, rotate: (i) => [-1.5, 1, -0.6][i % 3], duration: 0.85, stagger: 0.13, ease: EASE.out,
       clearProps: 'transform,opacity',
       scrollTrigger: { trigger: grid, start: 'top 80%', toggleActions: 'play none none none' },
@@ -51,9 +51,23 @@ export function initSpectrum() {
         opacity: 0, scale: 0.6, stagger: 0.08, ease: EASE.out, duration: 1,
       });
   }
+  // Keep each marker's bubble inside the viewport: shift it sideways, the tail stays on the marker.
+  const fit = (m: HTMLElement) => {
+    const tip = $('.marker__tip', m);
+    if (!tip) return;
+    // Measure from layout (not the transitioning transform): bubble centred on the marker.
+    const mr = m.getBoundingClientRect();
+    const w = tip.offsetWidth;
+    const left = mr.left + mr.width / 2 - w / 2;
+    const pad = 10, vw = document.documentElement.clientWidth;
+    const dx = left < pad ? pad - left : left + w > vw - pad ? vw - pad - (left + w) : 0;
+    tip.style.setProperty('--dx', `${Math.round(dx)}px`);
+  };
   const hot = (slug: string | null) => {
     $$('[data-col], [data-marker]').forEach((el) => {
-      el.classList.toggle('is-hot', !!slug && (el.dataset.col === slug || el.dataset.marker === slug));
+      const on = !!slug && (el.dataset.col === slug || el.dataset.marker === slug);
+      el.classList.toggle('is-hot', on);
+      if (on && el.dataset.marker) fit(el);
     });
   };
   $$('[data-col], [data-marker]').forEach((el) => {
@@ -66,16 +80,84 @@ export function initSpectrum() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hot(null); });
 }
 
-/** Recommendation cards deal in one after another. */
+/** Each policy row: the comic slides in from its own side, then the text follows. Once per row. */
 export function initPolicy() {
-  const recs = $$('[data-rec]');
-  if (!recs.length || app.reduce) return;
-  // Plays once (not scrubbed) so a card can never be left half-transparent.
-  gsap.from(recs, {
-    y: 90, x: -30, rotate: (i) => [-6, 4, -3][i % 3], opacity: 0, stagger: 0.16, duration: 0.8, ease: EASE.out,
-    clearProps: 'transform,opacity',
-    scrollTrigger: { trigger: '[data-recs]', start: 'top 82%', toggleActions: 'play none none none' },
+  $$('[data-prow]').forEach((row) => {
+    const comic = $('[data-prow-comic]', row)!;
+    const text = $$('[data-prow-text] > *', row);
+    const dir = row.classList.contains('prow--flip') ? 1 : -1;
+    const st = { trigger: row, start: 'top 78%', toggleActions: 'play none none none' } as const;
+    if (app.reduce) {
+      gsap.from([comic, ...text], { opacity: 0, duration: 0.6, clearProps: 'opacity', scrollTrigger: st });
+      return;
+    }
+    gsap.timeline({ scrollTrigger: st, defaults: { ease: EASE.out } })
+      .from(comic, { x: 40 * dir, rotate: 1.5 * dir, opacity: 0, duration: 0.8, clearProps: 'transform,opacity' }, 0)
+      .from(text, { y: 18, opacity: 0, duration: 0.55, stagger: 0.09, clearProps: 'transform,opacity' }, 0.3);
   });
+}
+
+/** "The Majority Responds": the bubble draws its outline, the faces pop in, the text fades up. Once. */
+export function initResponses() {
+  $$('[data-response]').forEach((bubble) => {
+    const lines = $$<SVGPathElement>('[data-response-line]', bubble);
+    const fills = $$('.response__fill', bubble);
+    const faces = $$('[data-response-face]', bubble);
+    const label = $('.response__label', bubble);
+    const text = $('[data-response-text]', bubble);
+    // Rendered length of each outline (the main shape is stretched, so scale by its box).
+    const len = (p: SVGPathElement) => {
+      const svg = p.ownerSVGElement!;
+      const vb = svg.viewBox.baseVal;
+      const r = svg.getBoundingClientRect();
+      return p.getTotalLength() * Math.max(r.width / vb.width, r.height / vb.height) * 1.1 + 8;
+    };
+    const tl = gsap.timeline({ paused: true, defaults: { ease: EASE.out } });
+    lines.forEach((p, i) => {
+      tl.fromTo(p, { strokeDasharray: () => len(p), strokeDashoffset: () => len(p) },
+        { strokeDashoffset: 0, duration: i === 0 ? 0.9 : 0.3, ease: 'power2.inOut', clearProps: 'strokeDasharray,strokeDashoffset' }, i === 0 ? 0 : 0.75);
+    });
+    tl.fromTo(fills, { opacity: 0 }, { opacity: 1, duration: 0.5, clearProps: 'opacity' }, 0.35)
+      .fromTo(faces, { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, stagger: 0.1, ease: EASE.pop, clearProps: 'transform,opacity' }, 0.6)
+      .fromTo(label, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.4, clearProps: 'transform,opacity' }, 0.85)
+      .fromTo(text, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.55, clearProps: 'transform,opacity' }, 0.95);
+    tl.progress(0); // start hidden (it sits well below the fold, so there's no flash)
+    let played = false;
+    ScrollTrigger.create({ trigger: bubble, start: 'top 82%', onEnter: () => {
+      if (played) return;
+      played = true;
+      tl.invalidate().restart(); // re-measure outline lengths now that layout has settled
+    } });
+  });
+}
+
+/** Verdict row: the NO / YES stamps thunk down one by one, left to right, once. */
+export function initMatrix() {
+  const groups = [$('[data-verdict-row]'), ...$$('.mcard__row--verdict')].filter(Boolean) as HTMLElement[];
+  groups.forEach((g) => {
+    const stamps = $$('[data-vstamp]', g);
+    if (!stamps.length) return;
+    gsap.set(stamps, { opacity: 0 });
+    gsap.timeline({ scrollTrigger: { trigger: g, start: 'top 82%', toggleActions: 'play none none none' } })
+      .fromTo(stamps, { opacity: 0, scale: 2.4, rotate: -18 },
+        { opacity: 1, scale: 1, rotate: (_i, el: HTMLElement) => (el.classList.contains('vstamp--no') ? -6 : -4), duration: 0.28, ease: 'power4.in', stagger: 0.22, clearProps: 'transform,opacity' })
+      .add(() => g.classList.add('is-stamped'));
+  });
+}
+
+/** Wide table on narrower screens: show soft shadows at whichever edge has more to scroll. */
+export function initTableScroll() {
+  const frame = $('[data-matrix-frame]');
+  const sc = $('[data-matrix-scroll]');
+  if (!frame || !sc) return;
+  const update = () => {
+    const max = sc.scrollWidth - sc.clientWidth;
+    frame.classList.toggle('can-l', sc.scrollLeft > 2);
+    frame.classList.toggle('can-r', max - sc.scrollLeft > 2);
+  };
+  sc.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  update();
 }
 
 /** Close: the gavel taps once more, the bench settles, and tiny justices waddle about. */
