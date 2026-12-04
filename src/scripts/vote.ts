@@ -1,6 +1,5 @@
-import { app, gsap, ScrollTrigger, $, $$, EASE, store, scrollToY } from './app';
+import { app, gsap, ScrollTrigger, $, $$, EASE, scrollToY } from './app';
 
-const KEY = 'ccv-vote';
 type Vote = 'affirm' | 'reverse';
 
 export function initVote() {
@@ -57,6 +56,14 @@ export function initVote() {
     onToggle: (st) => { if (rock) st.isActive ? rock.play() : rock.pause(); } });
 
   /** Scroll as little as possible so the bench scene and tally are in view, keeping the buttons if they fit. */
+  // Seat the colonnade's bases exactly at the bottom of the benches (names/chips vary with type size).
+  const alignColonnade = () => {
+    const bench = $('.seat__bench', sec);
+    if (!bench) return;
+    const below = scene.getBoundingClientRect().bottom - bench.getBoundingClientRect().bottom;
+    scene.style.setProperty('--below-bench', `${Math.max(0, Math.round(below))}px`);
+  };
+  window.addEventListener('resize', () => { if (ruling.classList.contains('is-shown')) alignColonnade(); });
   const frameRuling = () => {
     const vh = window.innerHeight;
     const abs = (el: Element | null) => (el ? el.getBoundingClientRect().top + window.scrollY : 0);
@@ -72,8 +79,8 @@ export function initVote() {
     if (Math.abs(target - y) > 4) scrollToY(Math.max(lo, Math.min(target, hi)), { duration: 1.1 });
   };
 
-  let vote = store.get(KEY) as Vote | null;
-  if (vote !== 'affirm' && vote !== 'reverse') vote = null;
+  // The vote lives only in memory: every page load starts undecided.
+  let vote: Vote | null = null;
 
   const renderChoice = () => {
     choices.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vote === vote)));
@@ -89,12 +96,14 @@ export function initVote() {
     ruling.classList.add('is-shown');
     sec.classList.add('is-ruled');
     live.textContent = `The Court affirms, ${tallies[0]?.dataset.tally} to ${tallies[1]?.dataset.tally}. ${vote ? youText.textContent : ''}`;
+    alignColonnade();
     ScrollTrigger.refresh();
     if (opts.scroll) requestAnimationFrame(frameRuling);
 
     if (app.reduce) {
       gsap.fromTo([scene, $('[data-ruling-text]', sec)], { opacity: 0 }, { opacity: 1, duration: 0.6 });
       gsap.set('[data-vote-bg]', { opacity: 1 });
+      gsap.set('[data-glow]', { opacity: 1 });
       settle();
       return;
     }
@@ -103,7 +112,9 @@ export function initVote() {
     tl = gsap.timeline({ defaults: { ease: EASE.out } });
     tl.fromTo('[data-vote-bg]', { opacity: 0 }, { opacity: 1, duration: 0.7 }, 0)
       .fromTo('[data-bench-row]', { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.8 }, 0.15)
-      .fromTo('.floor', { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: EASE.big }, 0.1)
+      .fromTo('[data-colonnade]', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.9 }, 0.05)
+      .fromTo('.bench-chip', { opacity: 0, y: 10, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.12, ease: EASE.pop }, 0.5)
+      .set('[data-glow]', { opacity: 0 }, 0)
       .set([...majorityFigures, ...dissentFigures], { yPercent: 102 }, 0)
       .set(stamp, { autoAlpha: 0 }, 0)
       .set(you, { autoAlpha: 0 }, 0)
@@ -123,13 +134,13 @@ export function initVote() {
     const stampAt = tallyAt + 0.95;
     tl.fromTo(stamp, { autoAlpha: 0, scale: 2.6, rotate: -16 }, { autoAlpha: 1, scale: 1, rotate: -8, duration: 0.32, ease: 'power4.in' }, stampAt)
       .to(scene, { keyframes: { x: [0, -7, 6, -4, 2, 0], y: [0, 3, -2, 1, 0, 0] }, duration: 0.32, ease: 'none' }, stampAt + 0.32)
+      .to('[data-glow]', { opacity: 1, duration: 0.9, ease: 'power1.out' }, stampAt + 0.3)
       .fromTo(you, { autoAlpha: 0, scale: 0.7, y: 10 }, { autoAlpha: vote ? 1 : 0, scale: 1, y: 0, duration: 0.5, ease: EASE.pop }, stampAt + 0.6);
     settle(Math.max(0, stampAt - 1.85));
   };
 
   choices.forEach((b) => b.addEventListener('click', () => {
     vote = b.dataset.vote as Vote;
-    store.set(KEY, vote);
     renderChoice();
     play({ scroll: true });
   }));
@@ -137,14 +148,4 @@ export function initVote() {
   $('[data-replay]', sec)?.addEventListener('click', () => play());
 
   renderChoice();
-  // A returning visitor who already voted sees the ruling play as they arrive.
-  if (vote) {
-    ruling.classList.add('is-shown');
-    if (!app.reduce) {
-      gsap.set([...majorityFigures, ...dissentFigures], { yPercent: 102 });
-      gsap.set([stamp, you, '[data-ruling-text]'], { autoAlpha: 0 });
-    }
-    let played = false;
-    ScrollTrigger.create({ trigger: ruling, start: 'top 75%', onEnter: () => { if (!played) { played = true; play(); } } });
-  }
 }

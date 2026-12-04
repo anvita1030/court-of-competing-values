@@ -34,7 +34,7 @@ const dissent = opinions.filter((o) => o.data.side === 'dissent');
       </g>
       <circle cx="160" cy="44" r="8" fill="#a8724b" stroke="#231f20" stroke-width="2.5" />
     </svg>
-    <p class="vote__prompt">Cast your vote before the Court rules. It’s saved only in this browser.</p>
+    <p class="vote__prompt">Cast your vote before the Court rules.</p>
     <div class="vote__choices" role="group" aria-label="Your vote">
       <Bubble class="choice" data-vote="affirm" aria-pressed="false">
         <span class="choice__verb">Affirm</span>
@@ -50,36 +50,51 @@ const dissent = opinions.filter((o) => o.data.side === 'dissent');
 
   <div class="ruling" data-ruling>
     <p class="sr-only" aria-live="polite" data-ruling-live></p>
-    <div class="scene" data-scene>
+    <div class="scene chamber" data-scene>
+      <svg class="colonnade" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false" data-colonnade>
+        <path d="M40 46 L600 4 L1160 46 Z" class="col__pediment" />
+        <rect x="30" y="46" width="1140" height="32" rx="4" class="col__frieze" />
+        <text x="600" y="69" text-anchor="middle" class="col__motto">EQUAL JUSTICE UNDER LAW</text>
+        <g transform="translate(80 0)"><rect x="-26" y="78" width="52" height="14" rx="3" class="col__cap" /><rect x="-20" y="92" width="40" height="190" class="col__shaft" /><path d="M-10 96 V278 M0 96 V278 M10 96 V278" class="col__flute" /><rect x="-28" y="280" width="56" height="12" rx="3" class="col__cap" /></g><g transform="translate(230 0)"><rect x="-26" y="78" width="52" height="14" rx="3" class="col__cap" /><rect x="-20" y="92" width="40" height="190" class="col__shaft" /><path d="M-10 96 V278 M0 96 V278 M10 96 V278" class="col__flute" /><rect x="-28" y="280" width="56" height="12" rx="3" class="col__cap" /></g><g transform="translate(380 0)"><rect x="-26" y="78" width="52" height="14" rx="3" class="col__cap" /><rect x="-20" y="92" width="40" height="190" class="col__shaft" /><path d="M-10 96 V278 M0 96 V278 M10 96 V278" class="col__flute" /><rect x="-28" y="280" width="56" height="12" rx="3" class="col__cap" /></g><g transform="translate(530 0)"><rect x="-26" y="78" width="52" height="14" rx="3" class="col__cap" /><rect x="-20" y="92" width="40" height="190" class="col__shaft" /><path d="M-10 96 V278 M0 96 V278 M10 96 V278" class="col__flute" /><rect x="-28" y="280" width="56" height="12" rx="3" class="col__cap" /></g><g transform="translate(670 0)"><rect x="-26" y="78" width="52" height="14" rx="3" class="col__cap" /><rect x="-20" y="92" width="40" height="190" class="col__shaft" /><path d="M-10 96 V278 M0 96 V278 M10 96 V278" class="col__flute" /><rect x="-28" y="280" width="56" height="12" rx="3" class="col__cap" /></g><g transform="translate(820 0)"><rect x="-26" y="78" width="52" height="14" rx="3" class="col__cap" /><rect x="-20" y="92" width="40" height="190" class="col__shaft" /><path d="M-10 96 V278 M0 96 V278 M10 96 V278" class="col__flute" /><rect x="-28" y="280" width="56" height="12" rx="3" class="col__cap" /></g><g transform="translate(970 0)"><rect x="-26" y="78" width="52" height="14" rx="3" class="col__cap" /><rect x="-20" y="92" width="40" height="190" class="col__shaft" /><path d="M-10 96 V278 M0 96 V278 M10 96 V278" class="col__flute" /><rect x="-28" y="280" width="56" height="12" rx="3" class="col__cap" /></g><g transform="translate(1120 0)"><rect x="-26" y="78" width="52" height="14" rx="3" class="col__cap" /><rect x="-20" y="92" width="40" height="190" class="col__shaft" /><path d="M-10 96 V278 M0 96 V278 M10 96 V278" class="col__flute" /><rect x="-28" y="280" width="56" height="12" rx="3" class="col__cap" /></g>
+      </svg>
+      <div class="chamber__glow" aria-hidden="true" data-glow></div>
       <div class="stamp" data-stamp aria-hidden="true">AFFIRMED</div>
       <div class="bench-row" aria-hidden="true" data-bench-row>
         {[majority, dissent].map((group, gi) => (
-          <div class="bench-group" data-group={gi === 0 ? 'majority' : 'dissent'}>
-            {group.map((o) => (
-              <div class="seat" data-seat={o.slug}>
-                <div class="seat__clip">
-                  <div class="seat__figure" data-seat-figure>
-                    <Picture src={o.figure} alt="" widths={[260, 520]} sizes="(max-width: 760px) 30vw, 15.5vw" formats={['avif']} fallbackFormat="webp" loading="lazy" />
+          <div class:list={['bench-group', gi === 1 && 'bench-group--dissent']} data-group={gi === 0 ? 'majority' : 'dissent'}>
+            <div class="bench-seats">
+              {group.map((o) => (
+                <div class="seat" data-seat={o.slug}>
+                  <div class="seat__clip">
+                    <div class="seat__figure" data-seat-figure>
+                      <Picture src={o.figure} alt="" widths={[260, 520]} sizes="(max-width: 760px) 30vw, 15.5vw" formats={['avif']} fallbackFormat="webp" loading="lazy" />
+                    </div>
+                    <div class="seat__bench">
+                      <Picture src={o.bench} alt="" widths={[260, 520]} sizes="(max-width: 760px) 30vw, 15.5vw" formats={['avif']} fallbackFormat="webp" loading="lazy" />
+                    </div>
                   </div>
-                  <div class="seat__bench">
-                    <Picture src={o.bench} alt="" widths={[260, 520]} sizes="(max-width: 760px) 30vw, 15.5vw" formats={['avif']} fallbackFormat="webp" loading="lazy" />
-                  </div>
+                  <div class="seat__shadow"></div>
+                  <div class="seat__name">{o.short}</div>
                 </div>
-                <div class="seat__name">{o.short}</div>
-              </div>
-            ))}
+              ))}
+            </div>
+            <span class="bench-chip">{gi === 0 ? 'Majority · Affirm' : 'Dissent · Reverse'}</span>
           </div>
         ))}
       </div>
-      <div class="floor" aria-hidden="true"></div>
     </div>
     <div class="wrap" data-ruling-text>
-      <div class="ruling__tally" role="img" aria-label={`${ruling.affirm} votes to affirm, ${ruling.reverse} to reverse`} style="margin-top:clamp(24px,4vw,40px)">
+      <div class="verdict">
+      <div class="verdict__band">The Court’s vote</div>
+      <div class="verdict__body">
+      <div class="ruling__tally" role="img" aria-label={`${ruling.affirm} votes to affirm, ${ruling.reverse} to reverse`}>
         <div class="tally__side"><span class="tally__num" data-tally={ruling.affirm}>{ruling.affirm}</span><span class="tally__label">Affirm</span></div>
         <div class="tally__dash" aria-hidden="true">—</div>
         <div class="tally__side"><span class="tally__num" data-tally={ruling.reverse}>{ruling.reverse}</span><span class="tally__label">Reverse</span></div>
       </div>
       <p class="ruling__label">{ruling.label}</p>
+      </div>
+      </div>
       <div class="ruling__you" data-you hidden>
         <div class="bubble" role="status"><span data-you-text></span><svg class="bubble__tail" viewBox="0 0 26 18" aria-hidden="true"><path d="M1.5 -1 C 6 5, 5.5 11, 2.5 16.5 C 11 13, 18 7.5, 24 -1" /></svg></div>
       </div>

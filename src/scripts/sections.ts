@@ -70,8 +70,12 @@ export function initSpectrum() {
 export function initPolicy() {
   const recs = $$('[data-rec]');
   if (!recs.length || app.reduce) return;
-  gsap.timeline({ scrollTrigger: { trigger: '[data-recs]', start: 'top 88%', end: 'top 40%', scrub: 0.6 } })
-    .from(recs, { y: 90, x: -30, rotate: (i) => [-6, 4, -3][i % 3], opacity: 0, stagger: 0.18, duration: 0.6, ease: EASE.out });
+  // Plays once (not scrubbed) so a card can never be left half-transparent.
+  gsap.from(recs, {
+    y: 90, x: -30, rotate: (i) => [-6, 4, -3][i % 3], opacity: 0, stagger: 0.16, duration: 0.8, ease: EASE.out,
+    clearProps: 'transform,opacity',
+    scrollTrigger: { trigger: '[data-recs]', start: 'top 82%', toggleActions: 'play none none none' },
+  });
 }
 
 /** Close: the gavel taps once more, the bench settles, and tiny justices waddle about. */

@@ -18,11 +18,6 @@ export const app = {
 export const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 export const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => Array.from(root.querySelectorAll<T>(sel));
 
-export const store = {
-  get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
-};
-
 /** Scroll the page (through Lenis when present). */
 export function scrollToY(y: number, opts: { immediate?: boolean; duration?: number } = {}) {
   if (app.lenis) app.lenis.scrollTo(y, { immediate: !!opts.immediate, duration: opts.duration ?? 1.2, force: true });

@@ -70,4 +70,4 @@ Pushing to `main` deploys automatically: `.github/workflows/deploy.yml` builds w
 
 - With `prefers-reduced-motion`, the site shows the same content without pinning, scrubbing or smooth scrolling. The comic panels stack with the facts between them.
 - Everything works from the keyboard. The opinion reader is a modal dialog that traps focus, closes with Esc or Back, and returns focus to the button that opened it.
-- Your vote is stored only in your own browser (`localStorage`) and is never sent anywhere.
+- Your vote is kept only in memory for the current visit: it is never stored or sent anywhere, and every page load starts undecided.
